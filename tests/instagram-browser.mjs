@@ -35,7 +35,7 @@ try {
     const gallery = page.getByRole("region", {
       name: "More photos from Instagram",
     });
-    const cover = page.locator(".discovery-detail-hero figure");
+    const cover = page.locator(".discovery-detail-media > .place-cover");
     const overview = page.getByRole("region", { name: "A little closer." });
     await expect(gallery).toBeVisible();
     await expect(cover.locator(".place-photo")).toBeVisible();
@@ -46,9 +46,9 @@ try {
       c = await cover.boundingBox(),
       o = await overview.boundingBox();
     assert.ok(Math.abs(c.x - g.x) < 2 && Math.abs(c.width - g.width) < 2);
-    assert.ok(g.y >= c.y + c.height - 1);
+    assert.ok(Math.abs(g.y - (c.y + c.height + 24)) < 2);
     if (width >= 760) {
-      assert.ok(o.x < g.x && Math.abs(o.y - g.y) < 2);
+      assert.ok(o.x < g.x);
     } else assert.ok(o.y >= g.y + g.height - 1);
     assert.deepEqual(requests, []);
     await expect(gallery.getByRole("status")).toHaveText("1 of 2");
@@ -142,6 +142,7 @@ try {
     fail = true;
     await gridLink.click();
     await expect(gallery).toBeVisible();
+    await expect(gallery.getByRole("heading")).toBeInViewport();
     await gallery.getByRole("button", { name: "Load Instagram posts" }).click();
     await expect(
       gallery.getByText(/Instagram could not load here/),

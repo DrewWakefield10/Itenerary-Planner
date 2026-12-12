@@ -1,6 +1,6 @@
 {
-  "updatedOn": "2026-11-24",
-  "count": 205,
+  "updatedOn": "2026-12-08",
+  "count": 203,
   "permissionGuide": "../photo-only/supplied-photo-guide.md",
   "records": [
     {
@@ -589,21 +589,6 @@
       }
     },
     {
-      "placeId": "cebu-omagieca-obo-ob-mangrove-garden",
-      "name": "Omagieca Obo-ob Mangrove Garden",
-      "destination": "Cebu",
-      "municipality": "Bantayan",
-      "status": "needs-authorized-photo-or-resolved-source",
-      "reason": "The expanded Flickr license search and any new Commons query returned no suitable exact-place photo. Earlier searches remain linked. Supply an authorized exact-place photograph or research another documented source.",
-      "decision": "cover-008-decisions.json",
-      "requiredInformation": {
-        "imageFile": null,
-        "photographerOrRightsHolder": null,
-        "permissionForWebsitePublicationAndResizingCropping": null,
-        "attributionPreference": null
-      }
-    },
-    {
       "placeId": "baguio-easter-weaving-room",
       "name": "Easter Weaving Room",
       "destination": "Baguio",
@@ -881,21 +866,6 @@
       "status": "needs-authorized-photo-or-resolved-source",
       "reason": "The expanded Flickr license search and any new Commons query returned no suitable exact-place photo. Earlier searches remain linked. Supply an authorized exact-place photograph or research another documented source.",
       "decision": "cover-005-decisions.json",
-      "requiredInformation": {
-        "imageFile": null,
-        "photographerOrRightsHolder": null,
-        "permissionForWebsitePublicationAndResizingCropping": null,
-        "attributionPreference": null
-      }
-    },
-    {
-      "placeId": "manila-eng-bee-tin-ongpin",
-      "name": "Eng Bee Tin - Ongpin Flagship",
-      "destination": "Manila",
-      "municipality": "Manila",
-      "status": "needs-authorized-photo-or-resolved-source",
-      "reason": "The reviewed image did not establish the exact catalog place/branch: a nearby hotel frontage, uncertain bakery-versus-ranch attribution, or unspecified store branch is insufficient. Supply a photograph of this exact place with documented rights.",
-      "decision": "cover-008-decisions.json",
       "requiredInformation": {
         "imageFile": null,
         "photographerOrRightsHolder": null,

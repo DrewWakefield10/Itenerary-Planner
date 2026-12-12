@@ -11,7 +11,8 @@
       "status": "needs-authorized-photo",
       "researchBatch": "research-01-attractions.json",
       "realPhoto": false,
-      "cover": "illustration"
+      "cover": "illustration",
+      "followUpBatch": "research-11-attractions.json"
     },
     {
       "placeId": "el-nido-cudugnon-cave",
@@ -21,7 +22,8 @@
       "status": "needs-authorized-photo",
       "researchBatch": "research-01-attractions.json",
       "realPhoto": false,
-      "cover": "illustration"
+      "cover": "illustration",
+      "followUpBatch": "research-11-attractions.json"
     },
     {
       "placeId": "puerto-princesa-mendoza-park",
@@ -81,7 +83,8 @@
       "status": "needs-authorized-photo",
       "researchBatch": "research-01-attractions.json",
       "realPhoto": false,
-      "cover": "illustration"
+      "cover": "illustration",
+      "followUpBatch": "research-11-attractions.json"
     },
     {
       "placeId": "siargao-tayangban-cave-pool",
@@ -121,7 +124,8 @@
       "status": "needs-authorized-photo",
       "researchBatch": "research-03-remaining.json",
       "realPhoto": false,
-      "cover": "illustration"
+      "cover": "illustration",
+      "followUpBatch": "research-11-attractions.json"
     },
     {
       "placeId": "siargao-taktak-falls",
@@ -131,7 +135,8 @@
       "status": "needs-authorized-photo",
       "researchBatch": "research-03-remaining.json",
       "realPhoto": false,
-      "cover": "illustration"
+      "cover": "illustration",
+      "followUpBatch": "research-11-attractions.json"
     },
     {
       "placeId": "siargao-santa-monica-pier",
@@ -358,7 +363,8 @@
       "status": "needs-authorized-photo",
       "researchBatch": "research-01-attractions.json",
       "realPhoto": false,
-      "cover": "illustration"
+      "cover": "illustration",
+      "followUpBatch": "research-11-attractions.json"
     },
     {
       "placeId": "bohol-libaong-beach",
@@ -527,10 +533,34 @@
       "destination": "Cebu",
       "name": "Omagieca Obo-ob Mangrove Garden",
       "municipality": "Bantayan",
-      "status": "needs-authorized-photo",
+      "status": "added",
       "researchBatch": "research-01-attractions.json",
-      "realPhoto": false,
-      "cover": "illustration"
+      "realPhoto": true,
+      "cover": "photo",
+      "batch": "visual-003",
+      "checkedOn": "2026-12-08",
+      "sourcesSearched": [],
+      "rejections": [],
+      "notes": [
+        "The photograph shows visitors on the bamboo walkway named in the photographer’s caption. Cebu’s tourism site identifies Omagieca Obo-ob Mangrove Garden in Bantayan.",
+        "The file page grants CC BY-SA 3.0 for this photograph. Both resized exports retain the same license."
+      ],
+      "photo": {
+        "placeId": "cebu-omagieca-obo-ob-mangrove-garden",
+        "src": "/images/places/cebu-omagieca-obo-ob-mangrove-garden.jpg",
+        "srcSmall": "/images/places/cebu-omagieca-obo-ob-mangrove-garden-640.jpg",
+        "sourcePage": "https://commons.wikimedia.org/wiki/File:Obo-ob_mangrove_garden.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/f/fe/Obo-ob_mangrove_garden.jpg",
+        "creator": "John Martin PERRY",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+        "attribution": "John Martin PERRY / Wikimedia Commons / CC BY-SA 3.0. Resized and JPEG compressed.",
+        "alt": "Visitors on a bamboo boardwalk through the Obo-ob Mangrove Garden in Bantayan",
+        "width": 1067,
+        "height": 1600,
+        "checkedOn": "2026-12-08"
+      },
+      "followUpBatch": "research-11-attractions.json"
     },
     {
       "placeId": "baguio-easter-weaving-room",
@@ -727,10 +757,35 @@
       "destination": "Manila",
       "name": "Eng Bee Tin - Ongpin Flagship",
       "municipality": "Manila",
-      "status": "needs-authorized-photo",
+      "status": "added",
       "researchBatch": "research-04-remaining.json",
-      "realPhoto": false,
-      "cover": "illustration"
+      "realPhoto": true,
+      "cover": "photo",
+      "batch": "visual-003",
+      "checkedOn": "2026-12-08",
+      "sourcesSearched": [],
+      "rejections": [],
+      "notes": [
+        "The 2018 photograph shows the street entrance and the store’s Chinese name. The uploader identifies the new main building at Ongpin and Quintin Paredes in Binondo. Eng Bee Tin identifies the same store as its 628 Ongpin flagship.",
+        "The photographer’s own-work file page applies CC0 1.0. Credit is included with the photograph."
+      ],
+      "photo": {
+        "placeId": "manila-eng-bee-tin-ongpin",
+        "src": "/images/places/manila-eng-bee-tin-ongpin.jpg",
+        "srcSmall": "/images/places/manila-eng-bee-tin-ongpin-640.jpg",
+        "sourcePage": "https://commons.wikimedia.org/wiki/File:1604Eng_Bee_Tin_Chinese_Deli_04.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/3/38/1604Eng_Bee_Tin_Chinese_Deli_04.jpg",
+        "creator": "Judgefloro",
+        "creatorUrl": "https://commons.wikimedia.org/wiki/User:Judgefloro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attribution": "Judgefloro / Wikimedia Commons / CC0 1.0. Resized and JPEG compressed.",
+        "alt": "Glass entrance and red Chinese signage at the Eng Bee Tin flagship on Ongpin Street",
+        "width": 1200,
+        "height": 900,
+        "checkedOn": "2026-12-08"
+      },
+      "followUpBatch": "research-12-businesses.json"
     },
     {
       "placeId": "baguio-pink-sisters",
@@ -1270,7 +1325,8 @@
       "status": "needs-authorized-photo",
       "researchBatch": "research-06-remaining.json",
       "realPhoto": false,
-      "cover": "illustration"
+      "cover": "illustration",
+      "followUpBatch": "research-12-businesses.json"
     },
     {
       "placeId": "batanes-rakuh-idi-spring",
@@ -1290,7 +1346,8 @@
       "status": "needs-authorized-photo",
       "researchBatch": "research-06-remaining.json",
       "realPhoto": false,
-      "cover": "illustration"
+      "cover": "illustration",
+      "followUpBatch": "research-11-attractions.json"
     },
     {
       "placeId": "batanes-national-museum",
@@ -1540,7 +1597,8 @@
       "status": "needs-authorized-photo",
       "researchBatch": "research-07-remaining.json",
       "realPhoto": false,
-      "cover": "illustration"
+      "cover": "illustration",
+      "followUpBatch": "research-12-businesses.json"
     },
     {
       "placeId": "cebu-parilya-il-corso",
@@ -1762,7 +1820,8 @@
       "status": "needs-authorized-photo",
       "researchBatch": "research-08-remaining.json",
       "realPhoto": false,
-      "cover": "illustration"
+      "cover": "illustration",
+      "followUpBatch": "research-12-businesses.json"
     },
     {
       "placeId": "manila-your-local",

@@ -42,7 +42,7 @@ import {BookmarkButton} from "./bookmarks";
 import {PlaceOverview,PlaceVideos,PlaceEditorialCredits} from "./place-media";
 import { PlaceCover } from "./place-cover";
 import { instagramGalleryForPlace } from "@/lib/catalog/instagram";
-const InstagramGallery=lazy(()=>import('./place-instagram').then(module=>({default:module.InstagramGallery})));
+import { InstagramGallery } from "./place-instagram";
 const AddDialog = lazy(() => import("./discovery-add-dialog"));
 const dayLabel = (date: string) =>
   new Date(date + "T12:00:00Z").toLocaleDateString("en-US", {
@@ -87,7 +87,7 @@ export function PlaceCard({
   const [photoUnavailable, setPhotoUnavailable] = useState(false);
   return (
     <article className="discovery-card">
-      <PlaceCover key={place.id} place={place} card onPhotoError={() => setPhotoUnavailable(true)}/>
+      <PlaceCover key={place.id} place={place} variant="card" onPhotoError={() => setPhotoUnavailable(true)}/>
       <div className="discovery-card-body">
         <p className="eyebrow">
           {place.directory?.city_municipality || base?.name}
@@ -539,7 +539,10 @@ export default function Discover({ placeId }: { placeId?: string }) {
               fact's source; unknown details remain unknown. Catalog inclusion
               is not a popularity ranking.
             </p>
-            <div className="discovery-grid">
+            <div
+              className="discovery-grid"
+              key={`${area}|${category}|${interestFilter}|${foodType}|${page}`}
+            >
               {spots.slice((page - 1) * 12, page * 12).map((p) => (
                 <PlaceCard key={p.id} place={p} onAdd={setAdding} />
               ))}
@@ -837,6 +840,7 @@ function PlaceDetails({
   const base = destination(place.baseSlug);
   const stop = discoveryStop(place);
   const notes=stop||(place.directory?directoryDetails(place.directory):null);
+  const gallery = instagramGalleryForPlace(place.id, place.image);
   const nearby = place.baseSlug
     ? nearbyDiscoveries(place.baseSlug, place.id)
     : { origin: null, spots: [] };
@@ -845,8 +849,8 @@ function PlaceDetails({
       <Link href="/discover" className="breadcrumb">
         <ArrowLeft size={14} /> Back to Discover
       </Link>
-      <div className="discovery-detail-hero">
-        <div>
+      <div className={gallery.length ? "discovery-detail-hero discovery-detail-with-gallery" : "discovery-detail-hero"}>
+        <div className="discovery-detail-intro">
           <span className="eyebrow">
             {place.kind === "base" ? "OVERNIGHT BASE" : "INDIVIDUAL STOP"} /{" "}
             {place.directory?.destination_group || base?.name} /{" "}
@@ -890,14 +894,13 @@ function PlaceDetails({
               : "A place to stay overnight, with its own local stops."}
           </p>
         </div>
-        <PlaceCover key={place.id} place={place}/>
-      </div>
-      {instagramGalleryForPlace(place.id,place.image).length>0 ? (
-        <div className="place-overview-with-gallery">
-          <Suspense fallback={null}><InstagramGallery key={place.id} place={place}/></Suspense>
-          <PlaceOverview place={place}/>
+        <div className="discovery-detail-media">
+          <PlaceCover key={`cover-${place.id}`} place={place}/>
+          {gallery.length > 0 && <InstagramGallery key={`gallery-${place.id}`} records={gallery} place={place} />}
         </div>
-      ) : <PlaceOverview place={place}/>}
+        {gallery.length > 0 && <PlaceOverview place={place}/>}
+      </div>
+      {gallery.length === 0 && <PlaceOverview place={place}/>}
       {foodForPlace(place.id)&&<section className="paper-note discovery-section" aria-label="Food and coffee">
         <h2>Food & <em>coffee.</em></h2>
         <p>{foodForPlace(place.id)!.primary==="cafe"?"Café":"Food spot"} · {foodForPlace(place.id)!.venueType.replaceAll("-"," ")}</p>

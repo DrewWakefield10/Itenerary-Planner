@@ -1,0 +1,66 @@
+{
+  "id": "12-businesses",
+  "checkedOn": "2026-12-08",
+  "records": [
+    {
+      "placeId": "manila-eng-bee-tin-ongpin",
+      "outcome": "photo-added",
+      "sources": [
+        {
+          "url": "https://commons.wikimedia.org/wiki/File:1604Eng_Bee_Tin_Chinese_Deli_04.jpg",
+          "finding": "Judgefloro’s CC0 photo shows the entrance and store signage at the Ongpin flagship. The original decoded."
+        },
+        {
+          "url": "https://www.engbeetin.com/store/flagship-store/",
+          "finding": "Eng Bee Tin identifies the exact branch at 628 Ongpin Street. The official venue photo was used only as an identity lead."
+        }
+      ]
+    },
+    {
+      "placeId": "manila-gallery-by-chele",
+      "outcome": "illustration",
+      "sources": [
+        {
+          "url": "https://www.mateoandco.es/2026/09/16/11886/",
+          "finding": "The agency’s event release links a restaurant image pack. The release does not specify who owns the individual images or grant evergreen directory use."
+        },
+        {
+          "url": "https://gallerybychele.com/gallery-by-chele-logo-512x512/",
+          "finding": "The official site publishes a logo attachment without a reuse grant on the reviewed page."
+        },
+        {
+          "url": "https://gallerybychele.com/about-us/",
+          "finding": "The restaurant identifies its Bonifacio Global City venue and describes its interior."
+        }
+      ]
+    },
+    {
+      "placeId": "cebu-house-of-lechon-acacia",
+      "outcome": "illustration",
+      "sources": [
+        {
+          "url": "https://guide.michelin.com/en/central-visayas/cebu-city_2340421/restaurant/house-of-lechon",
+          "finding": "The address identifies the Acacia and Tojong branch. The reviewed listing supplies no image reuse grant."
+        }
+      ]
+    },
+    {
+      "placeId": "batanes-honesty-coffee-shop",
+      "outcome": "illustration",
+      "sources": [
+        {
+          "url": "https://www.flickr.com/photos/jhersey33/3506761417",
+          "finding": "Omar Orate identifies the store by San Jose de Ivana Church. The image is marked all rights reserved."
+        },
+        {
+          "url": "https://www.flickr.com/photos/angkulet/5094161870/",
+          "finding": "Angkulet identifies the store in Ivana by name. The image is marked all rights reserved."
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "places": 4,
+    "approvedPhotos": 1
+  }
+}

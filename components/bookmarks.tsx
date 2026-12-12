@@ -1,18 +1,25 @@
 "use client";
-import {useEffect,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import Link from "next/link";
-import {Heart} from "lucide-react";
+import {Check,Heart} from "lucide-react";
 import {useAccount,GoogleSignIn} from "./account-provider";
 import {loadBookmarks,changeBookmark,pendingAction} from "@/lib/account-client";
 import type {Bookmark} from "@/lib/account-contract";
 import DiscoveryAddDialog from "./discovery-add-dialog";
 import {discoveryPlace,discoveryStop} from "@/lib/discovery";
 export function BookmarkButton({placeId,name,showUnavailable=false}:{placeId:string;name:string;showUnavailable?:boolean}){
-  const account=useAccount(),[busy,setBusy]=useState(false),[error,setError]=useState("");
+  const account=useAccount(),[busy,setBusy]=useState(false),[error,setError]=useState(""),[confirmation,setConfirmation]=useState<"saved"|"removed"|"">("");
+  const timer=useRef<number|undefined>(undefined);
+  useEffect(()=>()=>window.clearTimeout(timer.current),[]);
   if(!account.enabled||account.loading)return showUnavailable?<div className="place-save-unavailable"><button className="button secondary" disabled>Save place</button><span className="fine-print">{account.loading?"Checking account saving…":"Account saving is unavailable. Your browsing and trip planning remain available."}</span></div>:null;
   if(!account.user)return <GoogleSignIn returnTo={`/discover/${placeId}`} before={()=>pendingAction({kind:"bookmark",id:placeId})}>Save place</GoogleSignIn>;
   const current=account.bookmarks.includes(placeId);
-  return <div><button className="text-link plain-button" disabled={busy} aria-label={`${current?"Remove saved":"Save"} place ${name}`} aria-pressed={current} onClick={async()=>{if(busy)return;setBusy(true);setError("");try{await changeBookmark(placeId,!current);await account.refreshBookmarks();}catch(e){setError(e instanceof Error?e.message:"Could not save this place. Retry.");}finally{setBusy(false);}}}><Heart size={16} fill={current?"currentColor":"none"}/>{busy?"Updating…":current?"Saved place":"Save place"}</button>{error&&<p className="fine-print" role="alert">{error}</p>}</div>;
+  const announce=(value:"saved"|"removed")=>{
+    setConfirmation(value);
+    window.clearTimeout(timer.current);
+    timer.current=window.setTimeout(()=>setConfirmation(""),1800);
+  };
+  return <div><button className={confirmation?"bookmark-feedback":undefined} disabled={busy} aria-label={`${current?"Remove saved":"Save"} place ${name}`} aria-pressed={current} onClick={async()=>{if(busy)return;setBusy(true);setError("");try{const nextSaved=!current;await changeBookmark(placeId,nextSaved);await account.refreshBookmarks();announce(nextSaved?"saved":"removed");}catch(e){setError(e instanceof Error?e.message:"Could not save this place. Retry.");}finally{setBusy(false);}}}><Heart size={16} fill={current?"currentColor":"none"}/>{busy?"Updating…":confirmation==="saved"?<>Saved <Check size={14} aria-hidden="true"/></>:confirmation==="removed"?<>Removed <Check size={14} aria-hidden="true"/></>:current?"Saved place":"Save place"}</button>{error&&<p className="fine-print" role="alert">{error}</p>}<span className="sr-only" role="status" aria-live="polite">{confirmation==="saved"?`Saved ${name} to your places.`:confirmation==="removed"?`Removed ${name} from saved places.`:""}</span></div>;
 }
 export default function SavedPlaces(){
   const account=useAccount(),[rows,setRows]=useState<Bookmark[]>([]),[owner,setOwner]=useState(""),[loading,setLoading]=useState(true),[error,setError]=useState(""),[busy,setBusy]=useState(""),[add,setAdd]=useState("");

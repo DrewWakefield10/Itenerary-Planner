@@ -568,20 +568,6 @@
       }
     },
     {
-      "placeId": "cebu-omagieca-obo-ob-mangrove-garden",
-      "name": "Omagieca Obo-ob Mangrove Garden",
-      "destination": "Cebu",
-      "notes": [
-        "Photo gap: No exact-place image with established reuse rights was identified in the reviewed Commons results."
-      ],
-      "photoResearch": {
-        "batchId": "cover-008",
-        "status": "needs-supplied-photo",
-        "checkedOn": "2026-10-23",
-        "record": "docs/place-enrichment/cover-completion/cover-008-decisions.json"
-      }
-    },
-    {
       "placeId": "baguio-easter-weaving-room",
       "name": "Easter Weaving Room",
       "destination": "Baguio",
@@ -858,21 +844,6 @@
         "status": "needs-supplied-photo",
         "checkedOn": "2026-10-23",
         "record": "docs/place-enrichment/cover-completion/cover-005-decisions.json"
-      }
-    },
-    {
-      "placeId": "manila-eng-bee-tin-ongpin",
-      "name": "Eng Bee Tin - Ongpin Flagship",
-      "destination": "Manila",
-      "notes": [
-        "No video prices copied into current price fields.",
-        "Photo gap: No exact-place image with established reuse rights was identified in the reviewed Commons results."
-      ],
-      "photoResearch": {
-        "batchId": "cover-008",
-        "status": "needs-supplied-photo",
-        "checkedOn": "2026-10-23",
-        "record": "docs/place-enrichment/cover-completion/cover-008-decisions.json"
       }
     },
     {
@@ -3605,7 +3576,7 @@
       ]
     }
   ],
-  "photoUpdatedOn": "2026-11-24",
+  "photoUpdatedOn": "2026-12-08",
   "foodExpansion": {
     "records": 94,
     "record": "docs/food-directory/README.md",

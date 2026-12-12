@@ -12,6 +12,8 @@ import {addableStop} from "@/lib/catalog/planning";
 import { fromStop } from "@/lib/engine";
 import { updateActivityField } from "@/lib/activity-sources";
 import { disruptionSensitivitySchema } from "@/lib/disruptions";
+import { discoveryPlace } from "@/lib/discovery";
+import { PlacePreview } from "./place-cover";
 export default function ActivityEditor({
   activity,
   slug,
@@ -28,6 +30,7 @@ export default function ActivityEditor({
   const dialog = useRef<HTMLDialogElement>(null);
   const [a, setA] = useState(activity);
   const [error, setError] = useState("");
+  const place = a.catalogStopId ? discoveryPlace(a.catalogStopId) : undefined;
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
@@ -90,6 +93,7 @@ export default function ActivityEditor({
             ))}
           </select>
         </label>
+        {place && <PlacePreview place={place} />}
         <label>
           Activity name
           <input

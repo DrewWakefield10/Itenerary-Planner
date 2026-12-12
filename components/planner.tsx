@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, X } from "lucide-react";
 import {
   selectableDestinations,
   destinationImage,
@@ -69,6 +69,7 @@ export default function Planner() {
   const [prefillMode, setPrefillMode] = useState<"replace" | "add">("replace");
   const [useSuggestedDays, setUseSuggestedDays] = useState(false);
   const [invalidDraft, setInvalidDraft] = useState(false);
+  const stepPosition = steps.findIndex((item) => item.key === step) + 1;
   const hasLegacyBase = r.destinations.some(
     (slug) => destination(slug)?.legacyOnly,
   );
@@ -160,6 +161,20 @@ export default function Planner() {
       );
     }
   }, [r, draft, step, loaded, pendingPrefill, invalidDraft]);
+  useEffect(() => {
+    if (!direct) return;
+    const panel = document.getElementById("planner-suggestions");
+    if (!panel) return;
+    panel.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+      block: "nearest",
+    });
+    requestAnimationFrame(() =>
+      panel.focus({ preventScroll: true }),
+    );
+  }, [direct]);
   function closeIncoming() {
     setIncoming(null);
     const params = new URLSearchParams(window.location.search);
@@ -241,6 +256,14 @@ export default function Planner() {
     setDirect(null);
     setError("");
     window.scrollTo({ top: 0 });
+    requestAnimationFrame(() =>
+      document
+        .getElementById("planner-chapter")
+        ?.focus({ preventScroll: true }),
+    );
+  }
+  function closeSuggestions() {
+    setDirect(null);
     requestAnimationFrame(() =>
       document
         .getElementById("planner-chapter")
@@ -410,10 +433,20 @@ export default function Planner() {
         <div className="planner-paper">
           <div className="paper-top">
             <span>
-              Step {steps.findIndex((item) => item.key === step) + 1} of{" "}
-              {steps.length}
+              Step {stepPosition} of {steps.length}
             </span>
             {draftSaved && <span>Draft saved in this browser</span>}
+          </div>
+          <div
+            className="planner-progress"
+            role="progressbar"
+            aria-label="Planning progress"
+            aria-valuemin={1}
+            aria-valuemax={steps.length}
+            aria-valuenow={stepPosition}
+            aria-valuetext={`Step ${stepPosition} of ${steps.length}`}
+          >
+            <span style={{ transform: `scaleX(${stepPosition / steps.length})` }} />
           </div>
           {step > 0 && (
             <p className="planner-trip-summary">
@@ -424,6 +457,7 @@ export default function Planner() {
               </span>
             </p>
           )}
+          <div className="planner-step-panel" key={step}>
           {step === 0 && (
             <>
               <h2 id="planner-chapter" tabIndex={-1}>
@@ -566,21 +600,56 @@ export default function Planner() {
                 suggest={setDirect}
               />
               {direct && (
-                <ConfirmDialog
-                  title="Suggestions for this gap"
-                  cancelLabel="Close"
-                  action="Done"
-                  onClose={() => setDirect(null)}
-                  onConfirm={() => setDirect(null)}
+                <section
+                  id="planner-suggestions"
+                  className="suggestion-panel"
+                  role="dialog"
+                  aria-labelledby="planner-suggestions-title"
+                  tabIndex={-1}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") {
+                      event.preventDefault();
+                      closeSuggestions();
+                    }
+                  }}
                 >
+                  <div className="suggestion-panel-heading">
+                    <div>
+                      <span className="eyebrow">OPTIONAL HELP / NOTHING IS SAVED YET</span>
+                      <h3 id="planner-suggestions-title">
+                        Suggestions for this gap
+                      </h3>
+                    </div>
+                    <button
+                      type="button"
+                      className="icon-button"
+                      aria-label="Close suggestions"
+                      onClick={closeSuggestions}
+                    >
+                      <X size={18} />
+                    </button>
+                  </div>
+                  <p className="fine-print">
+                    Your itinerary stays editable above. Options are only added
+                    after you accept them.
+                  </p>
                   <ManualSuggestions
                     request={r}
                     draft={draft}
                     change={setDraft}
                     direct={direct}
-                    editItinerary={() => setDirect(null)}
+                    editItinerary={closeSuggestions}
                   />
-                </ConfirmDialog>
+                  <div className="trip-toolbar">
+                    <button
+                      type="button"
+                      className="button secondary"
+                      onClick={closeSuggestions}
+                    >
+                      Done
+                    </button>
+                  </div>
+                </section>
               )}
             </>
           )}
@@ -820,6 +889,7 @@ export default function Planner() {
               </details>
             </>
           )}
+          </div>
           {error && (
             <div className="notice error" role="alert">
               {error}

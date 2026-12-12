@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { instagramGalleryForPlace } from "@/lib/catalog/instagram";
 import type { InstagramRecord } from "@/lib/catalog/instagram-schema";
 import type { DiscoveryPlace } from "@/lib/discovery";
 import {
@@ -60,8 +59,13 @@ function InstagramSlot({ record }: { record: InstagramRecord }) {
   );
 }
 
-export function InstagramGallery({ place }: { place: DiscoveryPlace }) {
-  const records = instagramGalleryForPlace(place.id, place.image);
+export function InstagramGallery({
+  place,
+  records,
+}: {
+  place: DiscoveryPlace;
+  records: readonly InstagramRecord[];
+}) {
   const viewport = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
   const [state, setState] = useState<"idle" | "loading" | "loaded" | "failed">(
@@ -96,7 +100,12 @@ export function InstagramGallery({ place }: { place: DiscoveryPlace }) {
     if (!track) return;
     const next = Math.max(0, Math.min(index, records.length - 1));
     // Scroll only the strip. Native touch scrolling uses the same snap points.
-    track.scrollTo({ left: next * track.clientWidth, behavior: "instant" });
+    track.scrollTo({
+      left: next * track.clientWidth,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+    });
     update(next);
   };
   useEffect(() => {
@@ -121,6 +130,7 @@ export function InstagramGallery({ place }: { place: DiscoveryPlace }) {
       id="instagram-photos"
       className="instagram-gallery"
       aria-labelledby="instagram-gallery-heading"
+      tabIndex={-1}
     >
       <div className="instagram-gallery-heading">
         <h2 id="instagram-gallery-heading">More photos from Instagram</h2>

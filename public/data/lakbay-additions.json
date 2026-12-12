@@ -3434,7 +3434,22 @@
     "slug": "cebu-omagieca-obo-ob-mangrove-garden",
     "display_category": "Nature",
     "food": null,
-    "image": null,
+    "image": {
+      "placeId": "cebu-omagieca-obo-ob-mangrove-garden",
+      "src": "/images/places/cebu-omagieca-obo-ob-mangrove-garden.jpg",
+      "srcSmall": "/images/places/cebu-omagieca-obo-ob-mangrove-garden-640.jpg",
+      "sourcePage": "https://commons.wikimedia.org/wiki/File:Obo-ob_mangrove_garden.jpg",
+      "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/f/fe/Obo-ob_mangrove_garden.jpg",
+      "creator": "John Martin PERRY",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "attribution": "John Martin PERRY / Wikimedia Commons / CC BY-SA 3.0. Resized and JPEG compressed.",
+      "alt": "Visitors on a bamboo boardwalk through the Obo-ob Mangrove Garden in Bantayan",
+      "width": 1067,
+      "height": 1600,
+      "checkedOn": "2026-12-08",
+      "creditUrl": "https://commons.wikimedia.org/wiki/File:Obo-ob_mangrove_garden.jpg"
+    },
     "card_summary": "Omagieca Obo-ob Mangrove Garden is a community mangrove destination in Bantayan municipality. Its coastal vegetation and ecotourism setting offer a different island visit from the beaches around Santa Fe.",
     "overview": [
       "The provincial tourism listing identifies Obo-ob’s community mangrove garden in Bantayan. This entry concerns that particular mangrove setting on Bantayan Island. Keep Bantayan municipality and Obo-ob with the attraction name when checking a route, rather than using a general island beach as the destination."
@@ -8983,7 +8998,23 @@
         "limitation": "Existing venue identity and food classification retain their original source dates. Current operation was not separately rechecked in this expansion; confirm service directly before travelling."
       }
     },
-    "image": null,
+    "image": {
+      "placeId": "manila-eng-bee-tin-ongpin",
+      "src": "/images/places/manila-eng-bee-tin-ongpin.jpg",
+      "srcSmall": "/images/places/manila-eng-bee-tin-ongpin-640.jpg",
+      "sourcePage": "https://commons.wikimedia.org/wiki/File:1604Eng_Bee_Tin_Chinese_Deli_04.jpg",
+      "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/3/38/1604Eng_Bee_Tin_Chinese_Deli_04.jpg",
+      "creator": "Judgefloro",
+      "creatorUrl": "https://commons.wikimedia.org/wiki/User:Judgefloro",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "Judgefloro / Wikimedia Commons / CC0 1.0. Resized and JPEG compressed.",
+      "alt": "Glass entrance and red Chinese signage at the Eng Bee Tin flagship on Ongpin Street",
+      "width": 1200,
+      "height": 900,
+      "checkedOn": "2026-12-08",
+      "creditUrl": "https://commons.wikimedia.org/wiki/File:1604Eng_Bee_Tin_Chinese_Deli_04.jpg"
+    },
     "card_summary": "Eng Bee Tin’s Ongpin flagship is a Chinese Filipino pastry stop in Binondo, Manila. The listing focuses on the specific Ongpin venue, associated with hopia and tikoy, rather than the company’s other branches.",
     "overview": [
       "This entry identifies Eng Bee Tin’s Ongpin flagship in Binondo. Its food focus includes hopia, tikoy and other Chinese Filipino pastries. Keep the Ongpin location with the brand name when arranging a visit, since products and branch experiences shown in a video may concern another shop."

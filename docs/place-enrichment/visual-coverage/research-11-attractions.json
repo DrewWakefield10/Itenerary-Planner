@@ -1,0 +1,106 @@
+{
+  "id": "11-attractions",
+  "checkedOn": "2026-12-08",
+  "records": [
+    {
+      "placeId": "cebu-omagieca-obo-ob-mangrove-garden",
+      "outcome": "photo-added",
+      "sources": [
+        {
+          "url": "https://commons.wikimedia.org/wiki/File:Obo-ob_mangrove_garden.jpg",
+          "finding": "John Martin PERRY photographed the bamboo walkway at Obo-ob Mangrove Garden. The original decoded and the individual file grants CC BY-SA 3.0."
+        },
+        {
+          "url": "https://tourism.cebu.gov.ph/explore/bantayan/",
+          "finding": "Cebu’s provincial tourism site names the same Omagieca garden in Bantayan."
+        }
+      ]
+    },
+    {
+      "placeId": "el-nido-cudugnon-cave",
+      "outcome": "illustration",
+      "sources": [
+        {
+          "url": "https://www.flickr.com/photos/asimulator/4273536443/",
+          "finding": "denAsuncioner’s cave interior is marked CC BY-ND 2.0, outside the current cover publisher’s approved license list."
+        },
+        {
+          "url": "https://www.flickr.com/photos/rainprel/9487236259",
+          "finding": "Yen Baet’s exact cave candidate is marked all rights reserved."
+        }
+      ]
+    },
+    {
+      "placeId": "el-nido-secret-lagoon",
+      "outcome": "illustration",
+      "sources": [
+        {
+          "url": "https://www.flickr.com/photos/adaphobic/8102594654/",
+          "finding": "The individual El Nido photo is marked all rights reserved."
+        },
+        {
+          "url": "https://commons.wikimedia.org/wiki/File:Secret_lagoon_beach_on_Miniloc_island_-_panoramio_-_Tuderna.jpg",
+          "finding": "The public-license image shows the adjacent beach. The catalog listing describes the enclosed lagoon."
+        }
+      ]
+    },
+    {
+      "placeId": "siargao-catangnan-bridge",
+      "outcome": "illustration",
+      "sources": [
+        {
+          "url": "https://www.flickr.com/photos/49135950@N08/53260250539/",
+          "finding": "Vinjayz identifies the bridge in Siargao. The individual image is marked all rights reserved."
+        }
+      ]
+    },
+    {
+      "placeId": "siargao-taktak-falls",
+      "outcome": "illustration",
+      "sources": [
+        {
+          "url": "https://www.flickr.com/photos/eazy360/6621668207",
+          "finding": "eazytraveler identifies the waterfall in Santa Monica, Siargao. The individual image is marked all rights reserved."
+        }
+      ]
+    },
+    {
+      "placeId": "siargao-alegria-beach",
+      "outcome": "illustration",
+      "sources": [
+        {
+          "url": "https://www.flickr.com/photos/mayensimangca/3725999067/",
+          "finding": "Yenlore identifies Alegria Beach in Siargao. The file is marked all rights reserved."
+        }
+      ]
+    },
+    {
+      "placeId": "bohol-danao-beach-afternoon",
+      "outcome": "illustration",
+      "sources": [
+        {
+          "url": "https://www.flickr.com/photos/jpleo/47443460452",
+          "finding": "J. P. Leo Castillo identifies the Danao Beach shoreline in Panglao. The file is marked all rights reserved."
+        }
+      ]
+    },
+    {
+      "placeId": "batanes-chawa-viewdeck",
+      "outcome": "illustration",
+      "sources": [
+        {
+          "url": "https://commons.wikimedia.org/wiki/File:Chawa_Viiew_Deck,_Batanes.jpg",
+          "finding": "CharMel Creations grants CC BY-SA 4.0. The caption and categorization identify Sabtang, while the listing is in Mahatao on Batan Island. Location needs independent confirmation."
+        },
+        {
+          "url": "https://www.flickr.com/photos/oliverbautista/14005918189",
+          "finding": "Oliver Bautista identifies Mahatao on the individual rights-reserved image."
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "places": 8,
+    "approvedPhotos": 1
+  }
+}

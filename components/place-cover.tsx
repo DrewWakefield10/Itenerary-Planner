@@ -53,12 +53,12 @@ const coverLabels = {
 
 export function PlaceCover({
   place,
-  card = false,
+  variant = "detail",
   onPhotoError,
   choices = coverChoices(place),
 }: {
   place: DiscoveryPlace;
-  card?: boolean;
+  variant?: "card" | "detail" | "preview";
   onPhotoError?: () => void;
   choices?: ReturnType<typeof coverChoices>;
 }) {
@@ -77,7 +77,7 @@ export function PlaceCover({
               ? cover.image
               : { ...cover.image, objectPosition: "50% 50%" }
           }
-          prominent={!card}
+          prominent={variant === "detail"}
           onError={() => {
             setFailed((previous) =>
               previous.has(cover.image.src)
@@ -106,7 +106,7 @@ export function PlaceCover({
     </div>
   );
 
-  if (card)
+  if (variant === "card")
     return (
       <>
         <Link
@@ -130,12 +130,21 @@ export function PlaceCover({
     );
 
   return (
-    <figure className="place-cover">
+    <figure className={variant === "preview" ? "place-cover place-cover-preview" : "place-cover"}>
       {media}
       {cover && (
         <figcaption>
           {cover.kind === "photo" ? (
-            <a href="#place-sources">Photo source and reuse license</a>
+            variant === "detail" ? (
+              <>
+                {cover.image.attribution && <>{cover.image.attribution} · </>}
+                <a href="#place-sources">Photo source and reuse license</a>
+              </>
+            ) : (
+              <a href={cover.image.creditUrl} target="_blank" rel="noreferrer">
+                Photo credit and license ↗
+              </a>
+            )
           ) : (
             <>
               {cover.image.attribution} ·{" "}
@@ -151,5 +160,14 @@ export function PlaceCover({
         </figcaption>
       )}
     </figure>
+  );
+}
+
+export function PlacePreview({ place }: { place: DiscoveryPlace }) {
+  return (
+    <div className="place-preview">
+      <PlaceCover key={place.id} place={place} variant="preview" />
+      <p>{place.description}</p>
+    </div>
   );
 }

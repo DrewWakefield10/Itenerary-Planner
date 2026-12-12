@@ -1,11 +1,11 @@
 {
-  "updatedOn": "2026-11-24",
+  "updatedOn": "2026-12-08",
   "startingGaps": 212,
   "startingPhotos": 214,
   "reviewed": 212,
   "added": 2,
-  "photos": 221,
-  "remainingGaps": 205,
+  "photos": 223,
+  "remainingGaps": 203,
   "status": "reviewed-with-unresolved-photo-gaps",
   "coverage": [
     {
@@ -67,16 +67,16 @@
     {
       "destination": "Manila",
       "total": 49,
-      "photos": 31,
+      "photos": 32,
       "added": 0,
-      "gaps": 18
+      "gaps": 17
     },
     {
       "destination": "Cebu",
       "total": 51,
-      "photos": 33,
+      "photos": 34,
       "added": 0,
-      "gaps": 18
+      "gaps": 17
     },
     {
       "destination": "Sagada",

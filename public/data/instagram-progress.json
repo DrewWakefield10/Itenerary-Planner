@@ -1,5 +1,5 @@
 {
-  "updatedOn": "2026-11-24",
+  "updatedOn": "2026-12-08",
   "scope": "All existing catalog categories. Public publisher-reference audit is separate from exact-post approval.",
   "startingPhotoGaps": 212,
   "sourceAudit": {
@@ -11,13 +11,13 @@
   },
   "totals": {
     "locations": 426,
-    "approvedPhotos": 221,
-    "photoGaps": 205,
+    "approvedPhotos": 223,
+    "photoGaps": 203,
     "locationsWithInstagram": 39,
     "photoGapsWithInstagram": 10,
     "resources": 41,
     "manualEmbedResources": 41,
-    "coverGapsWithoutInstagram": 195,
+    "coverGapsWithoutInstagram": 193,
     "confirmedWorkingEmbeds": 41,
     "externalLinkOnly": 0,
     "publisherAudited": 426,
@@ -58,8 +58,8 @@
     },
     "Cebu": {
       "locations": 51,
-      "approvedPhotos": 33,
-      "photoGaps": 18,
+      "approvedPhotos": 34,
+      "photoGaps": 17,
       "locationsWithInstagram": 2,
       "photoGapsWithInstagram": 0,
       "resources": 2
@@ -82,8 +82,8 @@
     },
     "Manila": {
       "locations": 49,
-      "approvedPhotos": 31,
-      "photoGaps": 18,
+      "approvedPhotos": 32,
+      "photoGaps": 17,
       "locationsWithInstagram": 2,
       "photoGapsWithInstagram": 0,
       "resources": 2
@@ -132,16 +132,16 @@
     },
     "Food & drink": {
       "locations": 152,
-      "approvedPhotos": 15,
-      "photoGaps": 137,
+      "approvedPhotos": 16,
+      "photoGaps": 136,
       "locationsWithInstagram": 8,
       "photoGapsWithInstagram": 7,
       "resources": 9
     },
     "Nature": {
       "locations": 105,
-      "approvedPhotos": 76,
-      "photoGaps": 29,
+      "approvedPhotos": 77,
+      "photoGaps": 28,
       "locationsWithInstagram": 13,
       "photoGapsWithInstagram": 0,
       "resources": 13

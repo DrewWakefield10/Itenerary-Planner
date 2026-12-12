@@ -62,6 +62,7 @@ import {
   modifyBudget,
 } from "@/lib/engine";
 import ActivityEditor from "./activity-editor";
+import { PlacePreview } from "./place-cover";
 import { ManualItinerary, ManualBudgetFields } from "./manual-itinerary";
 import { emptyManualDraft, activityCostLabel, isTimed } from "@/lib/manual-planning";
 import WeatherPanel from "./weather-panel";
@@ -107,6 +108,10 @@ export default function TripView() {
   const [selected, setSelected] = useState("");
   const [editor, setEditor] = useState<Activity | null>(null);
   const [message, setMessage] = useState("");
+  const [highlight, setHighlight] = useState("");
+  const [highlightNotice, setHighlightNotice] = useState("");
+  const highlightTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(highlightTimer.current), []);
   const [readonly, setReadonly] = useState(false);
   const [planB, setPlanB] = useState(false);
   const [scenario, setScenario] = useState<string>("Heavy rain");
@@ -187,19 +192,19 @@ export default function TripView() {
     if(loaded&&trip&&account.user&&action?.kind==="trip"&&action.id===trip.id&&(!action.ownerId||action.ownerId===account.user.id)&&!autoSaving.current){autoSaving.current=true;void saveToAccount().finally(()=>{autoSaving.current=false;});}
   },[loaded,trip?.id,account.user?.id]);
   function commit(next: Trip) {
-    if (!trip || readonly) return;
+    if (!trip || readonly) return false;
     const parsed = tripSchema.safeParse(next);
     if (!parsed.success) {
       setMessage(
         "That change is invalid. Check amounts, times, and text lengths.",
       );
-      return;
+      return false;
     }
     if (!record&&!saveTrip(parsed.data)) {
       setMessage(
         "Could not save this change. The previous version is preserved.",
       );
-      return;
+      return false;
     }
     setHistory([...history.slice(-19), trip]);
     if(record){try{sessionStorage.setItem(privateDraftKey(record.ownerId,trip.id),JSON.stringify({trip:parsed.data,revision:record.revision}));}catch{setSaveError("Recovery storage is unavailable. Keep this tab open and export a backup before signing in again.");}}
@@ -207,19 +212,22 @@ export default function TripView() {
     setMessage(record?"Unsaved changes. Select Save Changes to update your account.":"Browser draft updated. This trip is not yet stored in your account.");
     setProposal(null);
     setRainPreview(null);
+    return true;
   }
   function updateActivities(activities: Activity[]) {
-    if (!trip) return;
+    if (!trip) return false;
     const next = structuredClone(trip);
     next.days[dayIndex].activities = activities;
-    commit(next);
+    return commit(next);
   }
   function move(index: number, delta: number) {
     if (!trip) return;
     const acts = [...trip.days[dayIndex].activities];
     if (acts[index].locked || acts[index + delta]?.locked) return;
+    const moved = acts[index];
     [acts[index], acts[index + delta]] = [acts[index + delta], acts[index]];
-    updateActivities(reflow(acts));
+    if (updateActivities(reflow(acts)))
+      flashActivity(moved.id, `Moved ${moved.name} ${delta < 0 ? "up" : "down"}.`);
   }
   function select(id: string) {
     setSelected(id);
@@ -228,8 +236,31 @@ export default function TripView() {
       () =>
         document
           .getElementById(`activity-${id}`)
-          ?.scrollIntoView({ behavior: "smooth", block: "center" }),
+          ?.scrollIntoView({
+            behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+              .matches
+              ? "auto"
+              : "smooth",
+            block: "center",
+          }),
       50,
+    );
+  }
+  function flashActivity(id: string, notice: string) {
+    setHighlight(id);
+    setHighlightNotice(notice);
+    window.clearTimeout(highlightTimer.current);
+    highlightTimer.current = window.setTimeout(() => {
+      setHighlight("");
+      setHighlightNotice("");
+    }, 1900);
+    requestAnimationFrame(() =>
+      document.getElementById(`activity-${id}`)?.scrollIntoView({
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "auto"
+          : "smooth",
+        block: "center",
+      }),
     );
   }
   function previewRain(suggestion: RainAlternative,origin:'forecast'|'manual'='forecast') {
@@ -244,7 +275,13 @@ export default function TripView() {
         () =>
           document
             .getElementById("plan-b-preview")
-            ?.scrollIntoView({ behavior: "smooth", block: "center" }),
+            ?.scrollIntoView({
+              behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+                .matches
+                ? "auto"
+                : "smooth",
+              block: "center",
+            }),
         50,
       );
     } catch (error) {
@@ -445,6 +482,8 @@ export default function TripView() {
                 onClick={() => {
                   setDayIndex(i);
                   setSelected("");
+                  setHighlight("");
+                  setHighlightNotice("");
                   setProposal(null);
                   setPlanB(false);
                   setRainPreview(null);
@@ -601,39 +640,27 @@ export default function TripView() {
                         {peso(dayCost(proposal.days[dayIndex]))} revised day
                         estimate
                       </h4>
-                      {changed.map((a) => (
-                        <div key={a.id}>
-                          <span className="old-plan">
-                            {day.activities.find((x) => x.id === a.id)?.name}
-                          </span>
-                          <small>
-                            Original:{" "}
-                            {day.activities.find((x) => x.id === a.id)?.start}–
-                            {endTime(
-                              day.activities.find((x) => x.id === a.id)!,
-                            )}{" "}
-                            ·{" "}
-                            {peso(
-                              day.activities.find((x) => x.id === a.id)!.cost,
-                            )}{" "}
-                            <SourceIndicator
-                              source={
-                                day.activities.find((x) => x.id === a.id)!
-                                  .sources.price
-                              }
-                              label="Original price"
-                            />
-                          </small>
-                          <strong>→ {a.name}</strong>
-                          <small>
-                            {a.start}–{endTime(a)} · {peso(a.cost)}{" "}
-                            <SourceIndicator
-                              source={a.sources.price}
-                              label="Replacement price"
-                            />
-                          </small>
-                        </div>
-                      ))}
+                      {changed.map((a) => {
+                        const place = a.catalogStopId
+                          ? discoveryPlace(a.catalogStopId)
+                          : undefined;
+                        const original = day.activities.find((x) => x.id === a.id)!;
+                        return (
+                          <div key={a.id}>
+                            <span className="old-plan">{original.name}</span>
+                            <small>
+                              Original: {original.start}–{endTime(original)} · {peso(original.cost)}{" "}
+                              <SourceIndicator source={original.sources.price} label="Original price" />
+                            </small>
+                            <strong>→ {a.name}</strong>
+                            {place && <PlacePreview place={place} />}
+                            <small>
+                              {a.start}–{endTime(a)} · {peso(a.cost)}{" "}
+                              <SourceIndicator source={a.sources.price} label="Replacement price" />
+                            </small>
+                          </div>
+                        );
+                      })}
                       {rainPreview && (
                         <div className="rain-preview-details">
                           <h4>Schedule & estimated cost difference</h4>
@@ -694,11 +721,14 @@ export default function TripView() {
                   )}
                 </div>
               )}
+              <p className="motion-status" role="status" aria-live="polite">
+                {highlightNotice}
+              </p>
               <div className="timeline">
                 {day.activities.map((a, i) => (
                   <article
                     id={`activity-${a.id}`}
-                    className={`activity-card ${selected === a.id ? "selected" : ""}`}
+                    className={`activity-card ${selected === a.id ? "selected" : ""} ${highlight === a.id ? "is-highlighted" : ""}`}
                     key={a.id}
                   >
                     <button
@@ -1018,12 +1048,19 @@ export default function TripView() {
           onClose={() => setEditor(null)}
           onSave={(a) => {
             const exists = day.activities.some((x) => x.id === a.id);
-            updateActivities(
+            const saved = updateActivities(
               exists
                 ? day.activities.map((x) => (x.id === a.id ? a : x))
                 : [...day.activities, a],
             );
             setEditor(null);
+            if (saved)
+              flashActivity(
+                a.id,
+                exists
+                  ? `Updated Day ${dayIndex + 1}.`
+                  : `Added to Day ${dayIndex + 1}.`,
+              );
           }}
         />
       )}

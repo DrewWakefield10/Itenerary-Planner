@@ -29,6 +29,7 @@ import SavedTrips from "./saved-trips";
 import SavedPlaces from "./bookmarks";
 import AccountPage from "./account-page";
 import {AccountMenu,useAccount} from "./account-provider";
+import AmbientBackdrop from "./ambient-backdrop";
 import Discover, { DiscoveryTeaser } from "./discover";
 import {Photo,Stamp,DestinationCard} from './destination-card';
 import {Explore,DestinationDetails,TravelAdviceArticle} from './explore';
@@ -50,6 +51,7 @@ export default function Lakbay() {
   const slug = path.split("/")[2];
   return (
     <>
+      <AmbientBackdrop />
       <a className="skip" href="#main">
         Skip to content
       </a>

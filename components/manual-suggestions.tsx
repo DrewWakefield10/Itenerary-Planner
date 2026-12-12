@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { LoaderCircle } from "lucide-react";
 import { destination, peso } from "@/lib/destinations";
 import { discoveryPlace, discoveryPlaces } from "@/lib/discovery";
 import { clock, minutes } from "@/lib/engine";
@@ -225,7 +226,7 @@ export default function ManualSuggestions({
       ),
     );
   return (
-    <section className="manual-help" aria-label="Trip suggestions">
+    <section className="manual-help" aria-label="Trip suggestions" aria-busy={busy}>
       {!direct && (
         <>
           <h3>Help complete selected days</h3>
@@ -274,6 +275,18 @@ export default function ManualSuggestions({
             ? "Refresh options"
             : "Suggest additions"}
       </button>
+      {busy && (
+        <div className="suggestion-loading" role="status" aria-live="polite">
+          <LoaderCircle size={20} className="spin" aria-hidden="true" />
+          <div>
+            <strong>Checking eligible stops…</strong>
+            <p>
+              Your current itinerary stays visible and editable. Nothing is
+              added until you accept a suggestion.
+            </p>
+          </div>
+        </div>
+      )}
       {message && (
         <p className="notice" role="status">
           {message}

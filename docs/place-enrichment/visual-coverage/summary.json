@@ -1,17 +1,17 @@
 {
-  "checkedOn": "2026-11-25",
+  "checkedOn": "2026-12-08",
   "startingGaps": 210,
   "totals": {
     "places": 426,
-    "photos": 221,
+    "photos": 223,
     "promotions": 0,
     "logos": 0,
-    "illustrations": 205,
+    "illustrations": 203,
     "instagramWithoutPhoto": 10,
-    "photosAdded": 5,
+    "photosAdded": 7,
     "placesWithInstagram": 39,
-    "placesWithoutPhoto": 205,
-    "placesWithoutPhotoOrInstagram": 195
+    "placesWithoutPhoto": 203,
+    "placesWithoutPhotoOrInstagram": 193
   },
   "byDestination": {
     "Palawan": {
@@ -40,10 +40,10 @@
     },
     "Cebu": {
       "places": 51,
-      "photos": 33,
+      "photos": 34,
       "promotions": 0,
       "logos": 0,
-      "illustrations": 18,
+      "illustrations": 17,
       "instagramWithoutPhoto": 0
     },
     "Bohol": {
@@ -96,10 +96,10 @@
     },
     "Manila": {
       "places": 49,
-      "photos": 31,
+      "photos": 32,
       "promotions": 0,
       "logos": 0,
-      "illustrations": 18,
+      "illustrations": 17,
       "instagramWithoutPhoto": 0
     }
   },
@@ -176,5 +176,23 @@
     }
   ],
   "downloadRetries": 6,
-  "limitation": "Public search results cover the entire original gap list. Searches and partial publisher checks cannot establish that no reusable image exists elsewhere. Individual permissions and exact-place reviews are separate."
+  "limitation": "Public search results cover the entire original gap list. Searches and partial publisher checks cannot establish that no reusable image exists elsewhere. Individual permissions and exact-place reviews are separate.",
+  "latestPass": {
+    "batchId": "visual-003",
+    "startingGaps": 205,
+    "photosAdded": 2,
+    "downloadRetries": 6,
+    "researchBatches": [
+      {
+        "file": "research-11-attractions.json",
+        "places": 8,
+        "approvedPhotos": 1
+      },
+      {
+        "file": "research-12-businesses.json",
+        "places": 4,
+        "approvedPhotos": 1
+      }
+    ]
+  }
 }

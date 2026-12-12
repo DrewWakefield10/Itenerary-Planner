@@ -33,7 +33,7 @@ import {
   type TripDay,
   type TripRequest,
 } from "@/lib/trip";
-import { PlacePhoto } from "./place-media";
+import { PlaceCover } from "./place-cover";
 import { SourceIndicator } from "./source-indicator";
 import ConfirmDialog from "./confirm-dialog";
 import { updateActivityField } from "@/lib/activity-sources";
@@ -148,9 +148,7 @@ export function CatalogPreview({
     fee = stop?.entryPrice;
   return (
     <article className="manual-place">
-      <div className="discovery-photo">
-        <PlacePhoto place={place} />
-      </div>
+      <PlaceCover place={place} variant="preview" />
       <div>
         <h4>{place.name}</h4>
         <p className="fine-print">
@@ -171,16 +169,6 @@ export function CatalogPreview({
             </>
           )}
         </p>
-        {place.image && (
-          <a
-            className="text-link"
-            href={place.image.creditUrl}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Photo credit ↗
-          </a>
-        )}
         <div className="trip-toolbar">
           <Link
             className="text-link"
@@ -506,6 +494,28 @@ export function ManualItinerary({
   const [remove, setRemove] = useState<Activity | null>(null),
     [snapshotDay, setSnapshotDay] = useState(-1);
   const [previewDay, setPreviewDay] = useState(-1);
+  const [highlightId, setHighlightId] = useState(""),
+    [status, setStatus] = useState("");
+  const highlightTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => globalThis.clearTimeout(highlightTimer.current), []);
+  const announce = (id: string, message: string) => {
+    setHighlightId(id);
+    setStatus(message);
+    globalThis.clearTimeout(highlightTimer.current);
+    highlightTimer.current = globalThis.setTimeout(() => {
+      setHighlightId("");
+      setStatus("");
+    }, 1900);
+    requestAnimationFrame(() =>
+      document.getElementById(`activity-${id}`)?.scrollIntoView({
+        behavior: globalThis.matchMedia("(prefers-reduced-motion: reduce)")
+          .matches
+          ? "auto"
+          : "smooth",
+        block: "nearest",
+      }),
+    );
+  };
   const dayIndex = Math.min(draft.selectedDay, draft.days.length - 1),
     day = draft.days[dayIndex];
   if (!day) return null;
@@ -610,6 +620,8 @@ export function ManualItinerary({
           onChange={(e) => {
             change(selectDay(Number(e.target.value)));
             setError("");
+            setHighlightId("");
+            setStatus("");
           }}
         >
           {draft.days.map((d, i) => (
@@ -628,6 +640,9 @@ export function ManualItinerary({
         <h3>
           Day {dayIndex + 1} · {day.title}
         </h3>
+        <p className="manual-status" role="status" aria-live="polite">
+          {status}
+        </p>
         {dayIndex >= request.days && (
           <p className="notice">
             This day is outside your trip dates. Move or remove its activities
@@ -653,7 +668,11 @@ export function ManualItinerary({
         {!day.transfer && !day.activities.length && <p>This day is open.</p>}
         <ol className="manual-items">
           {day.activities.map((a, i) => (
-            <li key={a.id} id={`activity-${a.id}`}>
+            <li
+              key={a.id}
+              id={`activity-${a.id}`}
+              className={highlightId === a.id ? "is-highlighted" : undefined}
+            >
               <div>
                 <strong>{a.name}</strong>
                 <p>
@@ -683,6 +702,7 @@ export function ManualItinerary({
                       activities[i - 1],
                     ];
                     updateDay({ ...day, activities });
+                    announce(a.id, `Moved ${a.name} up.`);
                   }}
                 >
                   ↑
@@ -698,6 +718,7 @@ export function ManualItinerary({
                       activities[i + 1],
                     ];
                     updateDay({ ...day, activities });
+                    announce(a.id, `Moved ${a.name} down.`);
                   }}
                 >
                   ↓
@@ -1056,6 +1077,12 @@ export function ManualItinerary({
                   : row,
               ),
             });
+            announce(
+              activity.id,
+              exists
+                ? `Updated Day ${snapshotDay + 1}.`
+                : `Added to Day ${snapshotDay + 1}.`,
+            );
             setEditor(null);
           }}
         />

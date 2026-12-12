@@ -10,13 +10,15 @@ export function PlaceImage({image, prominent = false, onError}: {
   prominent?: boolean;
   onError: () => void;
 }) {
-  return <img className="place-photo" src={image.src} alt={image.alt}
-    ref={img=>{if(img?.complete&&img.naturalWidth===0)onError();}}
+  const [loadedSrc,setLoadedSrc]=useState<string|null>(null);
+  const loaded=loadedSrc===image.src;
+  return <img className={loaded?"place-photo is-loaded":"place-photo"} src={image.src} alt={image.alt}
+    ref={img=>{if(img?.complete){if(img.naturalWidth===0)onError();else setLoadedSrc(image.src);}}}
     width={image.width||1200} height={image.height||800}
     srcSet={image.srcSmall&&image.width&&image.width>640?`${image.srcSmall} 640w, ${image.src} ${image.width}w`:undefined}
     sizes={image.srcSmall&&image.width&&image.width>640?prominent?"(max-width: 650px) 100vw, 48vw":"(max-width: 650px) 100vw, (max-width: 1000px) 50vw, 33vw":undefined}
     loading={prominent?"eager":"lazy"} decoding="async" style={{objectPosition:image.objectPosition||"50% 50%"}}
-    onError={onError}/>;
+    onLoad={()=>setLoadedSrc(image.src)} onError={onError}/>;
 }
 
 export function PlacePhoto({place,prominent=false}:{place:DiscoveryPlace;prominent?:boolean}){

@@ -19,6 +19,7 @@ import {allAccountTrips,loadAccountTrip,saveAccountTrip} from "@/lib/account-cli
 import type {AccountTrip} from "@/lib/account-contract";
 import {uid} from "@/lib/engine";
 import {activityCostLabel,isTimed} from "@/lib/manual-planning";
+import { PlacePreview } from "./place-cover";
 
 export default function DiscoveryAddDialog({
   placeId,
@@ -99,7 +100,10 @@ export default function DiscoveryAddDialog({
         Add <em>{place.name}.</em>
       </h2>
       {savedId ? (
-        <div role="status">
+        <div role="status" className="discovery-add-success">
+          <p className="discovery-add-day">
+            <strong>Added to Day {dayIndex + 1}.</strong>
+          </p>
           <p>
             Added to your trip. Existing activities and overnight bases were
             preserved.
@@ -110,6 +114,7 @@ export default function DiscoveryAddDialog({
         </div>
       ) : (
         <>
+          <PlacePreview place={place} />
           <p>
             Choose an ordinary day in {destination(place.baseSlug)?.name}.
             Preview the time and group allowance before accepting.

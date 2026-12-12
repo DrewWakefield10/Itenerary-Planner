@@ -13,15 +13,15 @@
       "baguio-wright-park"
     ]
   },
-  "updatedOn": "2026-11-24",
+  "updatedOn": "2026-12-08",
   "featureStatus": "implemented-and-verified",
   "stage": "B-complete-with-content-gaps",
   "totals": {
     "reviewed": 426,
     "descriptionsImproved": 426,
-    "photographsAdded": 215,
+    "photographsAdded": 217,
     "existingPhotographs": 6,
-    "photoGaps": 205,
+    "photoGaps": 203,
     "locationsWithVideos": 299,
     "videos": 515,
     "videoGaps": 127
@@ -4940,7 +4940,7 @@
       "destination": "Cebu",
       "municipality": "Bantayan",
       "description": "improved",
-      "image": "gap",
+      "image": "added",
       "videos": "metadata-reviewed",
       "videoCount": 2,
       "instagramResources": 0,
@@ -4948,10 +4948,10 @@
       "descriptionStatus": "improved",
       "mediaReviewed": true,
       "photoResearch": {
-        "batchId": "cover-008",
-        "status": "needs-supplied-photo",
-        "checkedOn": "2026-10-23",
-        "record": "docs/place-enrichment/cover-completion/cover-008-decisions.json"
+        "batchId": "visual-003",
+        "status": "added",
+        "checkedOn": "2026-12-08",
+        "record": "docs/place-enrichment/visual-coverage/visual-003-decisions.json"
       },
       "existingSummaryWords": 9,
       "reviewedOn": "2026-10-22",
@@ -4961,9 +4961,7 @@
         "https://tourism.cebu.gov.ph/explore/bantayan/"
       ],
       "sourceReachabilityIssues": [],
-      "notes": [
-        "Photo gap: No exact-place image with established reuse rights was identified in the reviewed Commons results."
-      ]
+      "notes": []
     },
     {
       "placeId": "baguio-baguio-museum",
@@ -7164,7 +7162,7 @@
       "destination": "Manila",
       "municipality": "Manila",
       "description": "improved",
-      "image": "gap",
+      "image": "added",
       "videos": "metadata-reviewed",
       "videoCount": 2,
       "instagramResources": 0,
@@ -7172,10 +7170,10 @@
       "descriptionStatus": "improved",
       "mediaReviewed": true,
       "photoResearch": {
-        "batchId": "cover-008",
-        "status": "needs-supplied-photo",
-        "checkedOn": "2026-10-23",
-        "record": "docs/place-enrichment/cover-completion/cover-008-decisions.json"
+        "batchId": "visual-003",
+        "status": "added",
+        "checkedOn": "2026-12-08",
+        "record": "docs/place-enrichment/visual-coverage/visual-003-decisions.json"
       },
       "existingSummaryWords": 8,
       "reviewedOn": "2026-10-22",
@@ -7186,8 +7184,7 @@
       ],
       "sourceReachabilityIssues": [],
       "notes": [
-        "No video prices copied into current price fields.",
-        "Photo gap: No exact-place image with established reuse rights was identified in the reviewed Commons results."
+        "No video prices copied into current price fields."
       ]
     },
     {
@@ -14222,13 +14219,13 @@
     "photoCoverageIndependent": true
   },
   "coverPhotoPass": {
-    "updatedOn": "2026-11-24",
+    "updatedOn": "2026-12-08",
     "startingGaps": 212,
     "startingPhotos": 214,
     "reviewed": 212,
     "added": 2,
-    "photos": 221,
-    "remainingGaps": 205,
+    "photos": 223,
+    "remainingGaps": 203,
     "status": "reviewed-with-unresolved-photo-gaps",
     "coverage": [
       {
@@ -14290,16 +14287,16 @@
       {
         "destination": "Manila",
         "total": 49,
-        "photos": 31,
+        "photos": 32,
         "added": 0,
-        "gaps": 18
+        "gaps": 17
       },
       {
         "destination": "Cebu",
         "total": 51,
-        "photos": 33,
+        "photos": 34,
         "added": 0,
-        "gaps": 18
+        "gaps": 17
       },
       {
         "destination": "Sagada",

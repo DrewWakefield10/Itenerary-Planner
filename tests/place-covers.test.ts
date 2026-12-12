@@ -9,6 +9,10 @@ import {
 } from "../lib/catalog/place-covers";
 import { discoveryPlace } from "../lib/discovery";
 import { PlaceCover } from "../components/place-cover";
+import { CatalogPreview } from "../components/manual-itinerary";
+import Discover, { PlaceCard } from "../components/discover";
+import DiscoveryAddDialog from "../components/discovery-add-dialog";
+import { defaultRequest } from "../lib/trip";
 
 const place = discoveryPlace("siargao-spotted-pig-catangnan")!;
 const image = {
@@ -38,6 +42,41 @@ const logo = supplementalCoverSchema.parse({
   ...supplemental,
   kind: "logo",
   asset: { ...image, src: "/images/place-covers/logo.png" },
+});
+
+test("planner previews show the place summary and its Discover visual", () => {
+  const illustration = renderToStaticMarkup(
+    createElement(CatalogPreview, { place, request: defaultRequest }),
+  );
+  assert.match(illustration, /data-cover-kind="illustration"/);
+  assert.match(illustration, /Category illustration of a coffee cup and pastry/);
+  assert.ok(illustration.includes(place.description.replaceAll("&", "&amp;")));
+
+  const burnham = discoveryPlace("baguio-burnham-park")!;
+  const photo = renderToStaticMarkup(
+    createElement(CatalogPreview, { place: burnham, request: defaultRequest }),
+  );
+  assert.match(photo, /data-cover-kind="photo"/);
+  assert.ok(photo.includes(burnham.image!.creditUrl));
+  assert.ok(photo.includes(burnham.description));
+  const addition = renderToStaticMarkup(
+    createElement(DiscoveryAddDialog, { placeId: burnham.id, onClose() {} }),
+  );
+  assert.match(addition, /data-cover-kind="photo"/);
+  assert.ok(addition.includes(burnham.description));
+});
+
+test("fallback cards link to the gallery rendered under the place cover", () => {
+  const card = renderToStaticMarkup(createElement(PlaceCard, { place }));
+  assert.match(card, /href="\/discover\/siargao-spotted-pig-catangnan#instagram-photos">See photos/);
+  assert.doesNotMatch(card, /instagram\.com\/embed\.js|<iframe/);
+
+  for (const placeId of ["baguio-burnham-park", place.id]) {
+    const page = renderToStaticMarkup(createElement(Discover, { placeId }));
+    assert.match(page, /class="discovery-detail-media"><figure.*?<\/figure><section id="instagram-photos"/);
+    assert.match(page, /View on Instagram/);
+    assert.doesNotMatch(page, /instagram\.com\/embed\.js/);
+  }
 });
 
 test("covers prefer an existing photograph, then a rights-cleared graphic and logo", () => {

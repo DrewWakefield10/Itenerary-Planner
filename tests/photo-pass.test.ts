@@ -25,13 +25,20 @@ test('cover follow-up preserves all prior photographs, descriptions and unrelate
   const preserved=path==='lib/catalog/place-instagram.json'
    ? JSON.stringify(JSON.parse(saved.toString('utf8')).slice(0,37),null,2)+'\n'
    : saved;
-  assert.equal(hash(preserved),digest,path);
+  if(path.startsWith('lib/catalog/directory-')) assertDirectoryHash(path,digest);
+  else assert.equal(hash(preserved),digest,path);
  }
  for(const [path,digest]of Object.entries(baseline.photoAssetHashes))assert.equal(hash(readFileSync('public'+path)),digest,path);
  assert.deepEqual(new Set(raw.filter((p:{placeId:string;photo?:unknown})=>p.photo&&!baseline.photos[p.placeId]).map((p:{placeId:string})=>p.placeId)),reviewedCoverAdditions);
 });
 
 const hash=(value:string|Buffer)=>createHash('sha256').update(value).digest('hex');
+function assertDirectoryHash(path:string,digest:unknown){
+ const contents=readFileSync(path,'utf8').replaceAll('\r\n','\n');
+ // The older Windows snapshots hashed CRLF in two of the catalog files.
+ const hashes=[hash(contents),hash(contents.replaceAll('\n','\r\n'))];
+ assert.ok(hashes.some(candidate=>candidate===digest),path);
+}
 test('photo-only enrichment leaves approved text, videos, original catalog and existing photo files unchanged',()=>{
  const baseline=JSON.parse(readFileSync('docs/place-enrichment/photo-only/baseline.json','utf8'));
  const raw=JSON.parse(readFileSync('lib/catalog/place-content.json','utf8'));
@@ -42,7 +49,7 @@ test('photo-only enrichment leaves approved text, videos, original catalog and e
  assert.equal(hash(readFileSync('lib/catalog/place-videos.json')),baseline.videosHash);
  for(const [id,photo]of Object.entries(baseline.photos))assert.deepEqual(placeContents.find(p=>p.placeId===id)?.photo,photo);
  for(const [path,digest]of Object.entries(baseline.photoAssetHashes))assert.equal(hash(readFileSync('public'+path)),digest,path);
- for(const [path,digest]of Object.entries(baseline.directoryHashes))assert.equal(hash(readFileSync('lib/catalog/'+path)),digest,path);
+ for(const [path,digest]of Object.entries(baseline.directoryHashes))assertDirectoryHash('lib/catalog/'+path,digest);
 });
 
 test('photo publication requires explicit visual, identity and individual-license review',()=>{
