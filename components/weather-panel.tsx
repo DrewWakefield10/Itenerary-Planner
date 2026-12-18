@@ -58,72 +58,70 @@ export default function WeatherPanel({
       controller.abort();
     };
   }, [slug, date, refresh]);
+  const hasTripDay = !!trip && dayIndex !== undefined;
   return (
     <div className="weather-panel" aria-busy={!forecast}>
-      <CloudSun size={23} />
-      <div>
-        <strong>
-          {forecast?.available
-            ? forecast.condition||'Forecast available'
-            : "A little weather awareness"}
-        </strong>
-        {!forecast ? (
-          <>
-            <span className="sr-only">Checking forecast availability…</span>
-            <span className="weather-skeleton" aria-hidden="true">
-              <span className="skeleton-line" />
-              <span className="skeleton-line short" />
-            </span>
-          </>
-        ) : (
-          <div
-            className="weather-handoff"
-            key={forecast.available ? "available" : "unavailable"}
-          >
-            {forecast.available ? (
-              <>
+      <div className="weather-panel-lead">
+        <CloudSun size={20} />
+        <div
+          className="weather-panel-status"
+          role="status"
+          aria-live="polite"
+        >
+          <strong>
+            {forecast?.available
+              ? forecast.condition || "Forecast available"
+              : "Weather & Plan B"}
+          </strong>
+          {!forecast ? (
+            <>
+              <span className="sr-only">
+                Checking forecast availability…
+              </span>
+              <span className="weather-skeleton" aria-hidden="true">
+                <span className="skeleton-line" />
+                <span className="skeleton-line short" />
+              </span>
+            </>
+          ) : (
+            <div
+              className="weather-handoff"
+              key={forecast.available ? "available" : "unavailable"}
+            >
+              {forecast.available ? (
                 <p>
                   {forecast.date || date} · High{" "}
                   {forecast.temperature ?? "—"}°C · Rain chance{" "}
                   {forecast.rain ?? "—"}%
                 </p>
-                <small>
-                  Retrieved{" "}
-                  {forecast.retrievedAt &&
-                  !Number.isNaN(Date.parse(forecast.retrievedAt))
-                    ? new Date(forecast.retrievedAt).toLocaleString("en-PH", {
-                        timeZone: "Asia/Manila",
-                      })
-                    : "Unknown"}{" "}
-                  PHT ·{" "}
-                  <a
-                    href="https://open-meteo.com/"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Open-Meteo
-                  </a>
-                </small>
-              </>
-            ) : (
-              <p>{forecast.message}</p>
-            )}
-          </div>
-        )}
+              ) : (
+                <p className={hasTripDay ? "weather-availability" : undefined}>
+                  {forecast.message}
+                  {hasTripDay
+                    ? " No weather-based changes have been proposed."
+                    : ""}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
         <button
           type="button"
           className="text-link plain-button weather-refresh"
+          aria-label="Refresh forecast"
           disabled={!forecast}
           onClick={() => {
             setForecast(null);
             setRefresh(refresh + 1);
           }}
         >
-          Refresh forecast
+          Refresh
         </button>
-        {trip && dayIndex !== undefined && (
+      </div>
+      <div className="weather-panel-body">
+        {trip && dayIndex !== undefined && forecast?.available && (
           <RainSuggestions
-            key={`${trip.days[dayIndex].id}:${refresh}:${forecast?.retrievedAt || ""}`}
+            key={`${trip.days[dayIndex].id}:${refresh}:${forecast.retrievedAt || ""}`}
             trip={trip}
             dayIndex={dayIndex}
             forecast={forecast}
@@ -131,10 +129,32 @@ export default function WeatherPanel({
             onPreview={onPreview}
           />
         )}
-        <AdvisorySources links={officialAdvisories} />
-        {forecast?.available && (
-          <small>Forecasts do not establish outdoor or marine safety.</small>
-        )}
+        <details className="weather-panel-sources">
+          <summary>Forecast details & official sources</summary>
+          {forecast?.available && (
+            <small>
+              Retrieved{" "}
+              {forecast.retrievedAt &&
+              !Number.isNaN(Date.parse(forecast.retrievedAt))
+                ? new Date(forecast.retrievedAt).toLocaleString("en-PH", {
+                    timeZone: "Asia/Manila",
+                  })
+                : "Unknown"}{" "}
+              PHT ·{" "}
+              <a
+                href="https://open-meteo.com/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Open-Meteo
+              </a>
+            </small>
+          )}
+          <AdvisorySources links={officialAdvisories} />
+          {forecast?.available && (
+            <small>Forecasts do not establish outdoor or marine safety.</small>
+          )}
+        </details>
       </div>
     </div>
   );

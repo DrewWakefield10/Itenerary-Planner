@@ -57,6 +57,21 @@ export default function TripMap({
     };
   }, [slug]);
   useEffect(() => {
+    if (!ready || !container.current) return;
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() =>
+        map.current?.invalidateSize({ pan: false }),
+      );
+    });
+    observer.observe(container.current);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [ready]);
+  useEffect(() => {
     if (!ready || !map.current || !layer.current) return;
     let cancelled = false;
     import("leaflet").then((L) => {

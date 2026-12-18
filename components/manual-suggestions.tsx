@@ -1,13 +1,16 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { LoaderCircle } from "lucide-react";
+import { LoaderCircle, Sparkles, Plus, RotateCcw, X } from "lucide-react";
 import { destination, peso } from "@/lib/destinations";
 import { discoveryPlace, discoveryPlaces } from "@/lib/discovery";
 import { clock, minutes } from "@/lib/engine";
 import {
   acceptManualSuggestions,
+  applyAssistOption,
   assistanceWindows,
+  dayAssistCandidates,
   suggestionsForWindow,
+  type AssistOption,
   type ManualDraft,
   type Suggestion,
 } from "@/lib/manual-planning";
@@ -19,6 +22,8 @@ type Props = {
   draft: ManualDraft;
   change: (draft: ManualDraft) => void;
   direct?: GapTarget | null;
+  dayId?: string | null;
+  onClose?: () => void;
   editItinerary: () => void;
 };
 type Options = {
@@ -27,9 +32,289 @@ type Options = {
   time: string;
   choices: Suggestion[];
 };
+type Focus = "all" | "morning" | "afternoon" | "food";
 const targetKey = (target: GapTarget) => `${target.dayId}:${target.windowId}`;
 const snapshot = (request: TripRequest, draft: ManualDraft) =>
   JSON.stringify([request, draft.days, draft.budget]);
+
+export function DayAssistPanel({
+  request,
+  draft,
+  change,
+  dayId,
+  onClose,
+}: {
+  request: TripRequest;
+  draft: ManualDraft;
+  change: (draft: ManualDraft) => void;
+  dayId: string;
+  onClose?: () => void;
+}) {
+  const [focus, setFocus] = useState<Focus>("all");
+  const [choices, setChoices] = useState<AssistOption[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [undoIds, setUndoIds] = useState<string[]>([]);
+  const activeRequest = useRef<AbortController | null>(null);
+
+  const dayIndex = draft.days.findIndex((d) => d.id === dayId);
+  const day = draft.days[dayIndex];
+
+  useEffect(() => () => activeRequest.current?.abort(), []);
+
+  async function loadAssist(selectedFocus: Focus = focus) {
+    if (!day || day.transfer) return;
+    const controller = new AbortController();
+    activeRequest.current?.abort();
+    activeRequest.current = controller;
+    setBusy(true);
+    setMessage("");
+    const candidates = dayAssistCandidates(
+      request,
+      draft.days,
+      day,
+      draft.budget,
+      selectedFocus,
+    );
+    let ranked = candidates;
+    let assisted = false;
+    let failed = false;
+
+    if (candidates.length > 1) {
+      try {
+        const response = await fetch("/api/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: AbortSignal.any([
+            controller.signal,
+            AbortSignal.timeout(15000),
+          ]),
+          body: JSON.stringify({
+            action: "rank-stops",
+            slug: day.destination,
+            ids: candidates.map((c) => c.stopId),
+            interests: request.interests,
+            pace: request.pace,
+            categories:
+              selectedFocus === "food"
+                ? ["restaurant", "cafe", "bakery", "market"]
+                : request.activityCategories,
+          }),
+        });
+        if (!response.ok) throw new Error("Ranking unavailable");
+        const data = (await response.json()) as {
+          ids?: unknown;
+          assisted?: boolean;
+        };
+        if (
+          !Array.isArray(data.ids) ||
+          !data.ids.length ||
+          new Set(data.ids).size !== data.ids.length ||
+          data.ids.some((id) => !candidates.some((c) => c.stopId === id))
+        )
+          throw new Error("Invalid ranking");
+        ranked = data.ids.map(
+          (id) => candidates.find((c) => c.stopId === id)!,
+        );
+        assisted = data.assisted === true;
+      } catch {
+        if (controller.signal.aborted) return;
+        failed = true;
+      }
+    }
+
+    if (controller.signal.aborted) return;
+    setChoices(ranked.slice(0, 3));
+    setBusy(false);
+    if (!ranked.length) {
+      setMessage(
+        "No matching stops fit this day’s remaining time, filters, or budget. Try switching focus or adding a custom stop.",
+      );
+    } else if (failed) {
+      setMessage(
+        "AI ranking was unavailable, so here are Lakbay’s best catalog matches for this day.",
+      );
+    } else if (assisted) {
+      setMessage(
+        "AI ranked these spots for your pace and interests. Click + Add on any stop you like.",
+      );
+    } else {
+      setMessage(
+        "Suggested spots that fit your day’s open time and budget. Click + Add to include one.",
+      );
+    }
+  }
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void loadAssist(focus);
+    }, 0);
+    return () => clearTimeout(timer);
+    // Re-run suggestions when the selected day or focus tab changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dayId, focus]);
+
+  if (!day) return null;
+
+  function addChoice(option: AssistOption) {
+    try {
+      const applied = applyAssistOption(
+        request,
+        draft.days,
+        day.id,
+        draft.budget,
+        option,
+      );
+      change({ ...draft, days: applied.days });
+      setUndoIds((prev) => [...prev, ...applied.added.map((a) => a.id)]);
+      setChoices((prev) => prev.filter((item) => item.stopId !== option.stopId));
+      setMessage(`Added ${option.name} to Day ${dayIndex + 1}.`);
+    } catch (err) {
+      setMessage(
+        err instanceof Error ? err.message : "Could not add this suggestion.",
+      );
+    }
+  }
+
+  const canUndo = undoIds.some((id) =>
+    day.activities.some((a) => a.id === id),
+  );
+
+  return (
+    <section
+      className="assist-panel paper-note"
+      aria-label={`AI Assist for Day ${dayIndex + 1}`}
+      aria-busy={busy}
+    >
+      <div className="assist-panel-head">
+        <div>
+          <span className="eyebrow">
+            <Sparkles size={12} /> AI ASSIST · DAY {dayIndex + 1}
+          </span>
+          <h4>Small updates &amp; stop ideas for {destination(day.destination)?.name}</h4>
+        </div>
+        {onClose && (
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Close AI Assist"
+            onClick={onClose}
+          >
+            <X size={17} />
+          </button>
+        )}
+      </div>
+
+      <div className="assist-focus-row" role="group" aria-label="Suggestion focus">
+        {(
+          [
+            ["all", "Best fit"],
+            ["morning", "Morning"],
+            ["afternoon", "Afternoon"],
+            ["food", "Food & cafés"],
+          ] as [Focus, string][]
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            className={`assist-pill ${focus === key ? "active" : ""}`}
+            aria-pressed={focus === key}
+            disabled={busy}
+            onClick={() => setFocus(key)}
+          >
+            {label}
+          </button>
+        ))}
+        <button
+          type="button"
+          className="text-link plain-button"
+          disabled={busy}
+          onClick={() => loadAssist(focus)}
+        >
+          Refresh ideas
+        </button>
+      </div>
+
+      {busy && (
+        <div className="suggestion-loading" role="status" aria-live="polite">
+          <LoaderCircle size={18} className="spin" aria-hidden="true" />
+          <span>Finding matching stops for Day {dayIndex + 1}…</span>
+        </div>
+      )}
+
+      {message && (
+        <p className="fine-print" role="status">
+          {message}
+        </p>
+      )}
+
+      <div className="assist-cards">
+        {choices.map((pick) => {
+          const place =
+            discoveryPlaces.find((p) => p.stopId === pick.stopId) ??
+            discoveryPlace(pick.stopId);
+          if (!place) return null;
+          return (
+            <CatalogPreview
+              key={pick.stopId}
+              place={place}
+              request={request}
+              compact
+            >
+              <span className="assist-reason">{pick.reason}</span>
+              <button
+                type="button"
+                className="button small"
+                onClick={() => addChoice(pick)}
+              >
+                <Plus size={14} /> Add to Day {dayIndex + 1}
+              </button>
+              <button
+                type="button"
+                className="text-link plain-button"
+                onClick={() =>
+                  setChoices((prev) =>
+                    prev.filter((item) => item.stopId !== pick.stopId),
+                  )
+                }
+              >
+                Dismiss
+              </button>
+            </CatalogPreview>
+          );
+        })}
+      </div>
+
+      {canUndo && (
+        <div className="trip-toolbar">
+          <button
+            type="button"
+            className="button secondary small"
+            onClick={() => {
+              const lastId = undoIds.at(-1);
+              if (!lastId) return;
+              change({
+                ...draft,
+                days: draft.days.map((d) =>
+                  d.id === day.id
+                    ? {
+                        ...d,
+                        activities: d.activities.filter((a) => a.id !== lastId),
+                      }
+                    : d,
+                ),
+              });
+              setUndoIds((prev) => prev.slice(0, -1));
+              setMessage("Undid the last AI addition.");
+            }}
+          >
+            <RotateCcw size={14} /> Undo last addition
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
 
 export default function ManualSuggestions({
   request,
@@ -79,7 +364,6 @@ export default function ManualSuggestions({
       failed = false;
     try {
       const result: Options[] = [];
-      // Run sequentially and cap each explicit batch to avoid bursts.
       for (const row of work) {
         if (controller.signal.aborted) return;
         const options = suggestionsForWindow(
@@ -229,14 +513,14 @@ export default function ManualSuggestions({
     <section className="manual-help" aria-label="Trip suggestions" aria-busy={busy}>
       {!direct && (
         <>
-          <h3>Help complete selected days</h3>
+          <h3>Help complete open days</h3>
           <p>
-            Choose up to three days or time windows. Each option adds at most
-            one stop.
+            Choose up to three days or open windows. Each selection adds one
+            well-fitting stop.
           </p>
           {!rows.length && (
             <button className="button secondary small" onClick={editItinerary}>
-              Set a time window
+              Edit day schedule
             </button>
           )}
           <div className="manual-gap-options">
@@ -270,7 +554,7 @@ export default function ManualSuggestions({
         onClick={requestChoices}
       >
         {busy
-          ? "Checking your time windows…"
+          ? "Checking your schedule…"
           : direct
             ? "Refresh options"
             : "Suggest additions"}
@@ -282,7 +566,7 @@ export default function ManualSuggestions({
             <strong>Checking eligible stops…</strong>
             <p>
               Your current itinerary stays visible and editable. Nothing is
-              added until you accept a suggestion.
+              added until you click Add.
             </p>
           </div>
         </div>

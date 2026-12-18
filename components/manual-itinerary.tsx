@@ -1,6 +1,19 @@
 "use client";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
+import {
+  CalendarClock,
+  Coffee,
+  LockKeyhole,
+  LockKeyholeOpen,
+  MapPin,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Sparkles,
+  Trash2,
+  Utensils,
+} from "lucide-react";
 import {
   directoryCategories,
   groupForBase,
@@ -17,12 +30,12 @@ import {
   activityCostLabel,
   catalogActivity,
   catalogFitsDay,
-  dayWindows,
   isTimed,
   manualBudgetTotals,
   manualDayWarnings,
   manualDefaults,
   misplaced,
+  quickCatalogActivity,
   type ManualDraft,
 } from "@/lib/manual-planning";
 import {
@@ -36,7 +49,11 @@ import {
 import { PlaceCover } from "./place-cover";
 import { SourceIndicator } from "./source-indicator";
 import ConfirmDialog from "./confirm-dialog";
+import { HoldButton, ProgressButton } from "./motion";
+import { DayAssistPanel } from "./manual-suggestions";
 import { updateActivityField } from "@/lib/activity-sources";
+
+const TripMap = lazy(() => import("./trip-map"));
 
 type Window = NonNullable<TripDay["windows"]>[number];
 export type GapTarget = { dayId: string; windowId: string };
@@ -48,6 +65,8 @@ type BoardProps = {
   closeIncoming?: () => void;
   editBasics?: () => void;
   suggest?: (target: GapTarget) => void;
+  onDraftTrip?: () => void;
+  draftBusy?: boolean;
 };
 
 export function ManualBudgetSummary({ draft }: { draft: ManualDraft }) {
@@ -59,25 +78,24 @@ export function ManualBudgetSummary({ draft }: { draft: ManualDraft }) {
           <dt>Estimated cost of what you’ve planned</dt>
           <dd>{peso(totals.planned)}</dd>
         </div>
+        {draft.budget.additional !== null && (
+          <div>
+            <dt>Additional budget for suggestions</dt>
+            <dd>{peso(draft.budget.additional)}</dd>
+          </div>
+        )}
         <div>
-          <dt>Additional budget for suggestions</dt>
-          <dd>
-            {draft.budget.additional === null
-              ? "No cap entered"
-              : peso(draft.budget.additional)}
-          </dd>
-        </div>
-        <div>
-          <dt>Estimated combined trip cost</dt>
-          <dd>
-            {peso(totals.combined)}
-            {totals.remaining === null ? " + optional additions" : ""}
-          </dd>
+          <dt>Estimated trip subtotal</dt>
+          <dd>{peso(totals.combined)}</dd>
         </div>
         {draft.budget.limit !== null && (
           <div>
-            <dt>Estimated remainder after planned costs</dt>
-            <dd>{peso(draft.budget.limit - totals.planned)}</dd>
+            <dt>
+              {draft.budget.limit - totals.planned < 0
+                ? "Over your trip limit"
+                : "Remaining under limit"}
+            </dt>
+            <dd>{peso(Math.abs(draft.budget.limit - totals.planned))}</dd>
           </div>
         )}
       </dl>
@@ -86,13 +104,14 @@ export function ManualBudgetSummary({ draft }: { draft: ManualDraft }) {
         {totals.spentOnSuggestions > 0 &&
           `${peso(totals.spentOnSuggestions)} of accepted suggestions is already in planned costs. `}
         {totals.unknown
-          ? `${totals.unknown} activities have unknown costs. `
+          ? `${totals.unknown} ${totals.unknown === 1 ? "activity has" : "activities have"} unknown costs. `
           : ""}
         Add transport, accommodation and other expenses as items when known.
       </p>
     </div>
   );
 }
+
 export function ManualBudgetFields({
   draft,
   change,
@@ -109,17 +128,6 @@ export function ManualBudgetFields({
       <ManualBudgetSummary draft={draft} />
       <div className="form-grid manual-budget-fields">
         <label>
-          Additional budget for suggestions (₱)
-          <input
-            type="number"
-            min="0"
-            max="10000000"
-            placeholder="Optional"
-            value={draft.budget.additional ?? ""}
-            onChange={(e) => update("additional", e.target.value)}
-          />
-        </label>
-        <label>
           Overall trip limit (₱)
           <input
             type="number"
@@ -130,6 +138,17 @@ export function ManualBudgetFields({
             onChange={(e) => update("limit", e.target.value)}
           />
         </label>
+        <label>
+          Additional budget for suggestions (₱)
+          <input
+            type="number"
+            min="0"
+            max="10000000"
+            placeholder="Optional"
+            value={draft.budget.additional ?? ""}
+            onChange={(e) => update("additional", e.target.value)}
+          />
+        </label>
       </div>
     </>
   );
@@ -138,47 +157,53 @@ export function ManualBudgetFields({
 export function CatalogPreview({
   place,
   request,
+  compact = false,
   children,
 }: {
   place: DiscoveryPlace;
   request: TripRequest;
+  compact?: boolean;
   children?: ReactNode;
 }) {
   const stop = discoveryStop(place),
     fee = stop?.entryPrice;
   return (
-    <article className="manual-place">
+    <article className={`manual-place ${compact ? "is-compact" : ""}`}>
       <PlaceCover place={place} variant="preview" />
-      <div>
-        <h4>{place.name}</h4>
-        <p className="fine-print">
-          {place.category} ·{" "}
-          {place.directory?.city_municipality ??
-            destination(place.baseSlug)?.name}
+      <div className="manual-place-body">
+        <div className="manual-place-head">
+          <h4>{place.name}</h4>
+          <p className="fine-print">
+            {place.category} ·{" "}
+            {place.directory?.city_municipality ??
+              destination(place.baseSlug)?.name}
+          </p>
+        </div>
+        <p className={compact ? "manual-place-desc is-clamped" : ""}>
+          {place.description}
         </p>
-        <p>{place.description}</p>
-        <p className="fine-print">
-          {stop ? `About ${stop.minutes} min` : "Visit duration unknown"} ·{" "}
+        <p className="fine-print manual-place-meta">
+          {stop ? `~${stop.minutes} min` : "Duration unknown"} ·{" "}
           {fee?.amount == null
             ? "Cost unknown"
-            : `${peso(fee.amount * (fee.basis === "person" ? request.adults + request.children : 1))} for the group (entry)`}
-          {fee?.amount != null && (
+            : `${peso(fee.amount * (fee.basis === "person" ? request.adults + request.children : 1))} group est.`}
+          {!compact && fee?.amount != null && (
             <>
               {" "}
               <SourceIndicator label="Entry price" source={fee.source} />
             </>
           )}
         </p>
-        <div className="trip-toolbar">
+        <div className="trip-toolbar manual-place-actions">
+          {children}
           <Link
             className="text-link"
             href={`/discover/${place.id}`}
             target="_blank"
             rel="noopener"
           >
-            Place details ↗
+            Details ↗
           </Link>
-          {children}
         </div>
       </div>
     </article>
@@ -228,7 +253,7 @@ function ActivityForm({
           const timing = updateActivityField(
             updateActivityField(activity, "start", time || "09:00"),
             "duration",
-            duration ? Number(duration) : 15,
+            duration ? Number(duration) : 60,
           );
           const value = updateActivityField(
             timing,
@@ -293,8 +318,20 @@ function ActivityForm({
             <input
               type="time"
               value={time}
-              onChange={(e) => setTime(e.target.value)}
+              onChange={(e) => {
+                setTime(e.target.value);
+                if (e.target.value && !duration) setDuration("60");
+              }}
             />
+            {time && (
+              <button
+                type="button"
+                className="text-link plain-button"
+                onClick={() => setTime("")}
+              >
+                Clear time (make flexible)
+              </button>
+            )}
           </label>
           <label>
             Visit length in minutes
@@ -302,7 +339,7 @@ function ActivityForm({
               type="number"
               min={15}
               max={720}
-              placeholder="Unknown"
+              placeholder="Optional (e.g. 60)"
               value={duration}
               onChange={(e) => setDuration(e.target.value)}
             />
@@ -313,7 +350,7 @@ function ActivityForm({
               type="number"
               min={0}
               max={10000000}
-              placeholder="Unknown"
+              placeholder="Optional"
               value={cost}
               onChange={(e) => setCost(e.target.value)}
             />
@@ -421,16 +458,16 @@ function WindowForm({
             setError(
               err instanceof Error
                 ? err.message
-                : "Could not save this window.",
+                : "Could not save this time block.",
             );
           }
         }}
       >
-        <h2 id="time-window-heading">Time window</h2>
-        <p>Choose times you are comfortable setting aside on this day.</p>
+        <h2 id="time-window-heading">Block free time</h2>
+        <p>Reserve hours you want to keep open for rest, transit, or downtime.</p>
         <div className="form-grid">
           <label>
-            Window start
+            Start time
             <input
               type="time"
               value={window.start}
@@ -438,7 +475,7 @@ function WindowForm({
             />
           </label>
           <label>
-            Window end
+            End time
             <input
               type="time"
               value={window.end}
@@ -446,7 +483,7 @@ function WindowForm({
             />
           </label>
           <label>
-            Use this time for
+            How to treat this block
             <select
               value={window.intent}
               onChange={(e) =>
@@ -456,7 +493,7 @@ function WindowForm({
                 })
               }
             >
-              <option value="free">Keep free</option>
+              <option value="free">Keep free (protect from suggestions)</option>
               <option value="open">Open to suggestions</option>
               <option value="unplanned">Unplanned</option>
             </select>
@@ -471,7 +508,7 @@ function WindowForm({
           <button type="button" className="button secondary" onClick={cancel}>
             Cancel
           </button>
-          <button className="button">Save time window</button>
+          <button className="button">Save free time</button>
         </div>
       </form>
     </dialog>
@@ -485,40 +522,52 @@ export function ManualItinerary({
   placeId,
   closeIncoming,
   editBasics,
-  suggest,
+  onDraftTrip,
+  draftBusy,
 }: BoardProps) {
-  const [preview, setPreview] = useState<string | null>(null),
-    [editor, setEditor] = useState<Activity | null>(null);
-  const [window, setWindow] = useState<Window | null>(null),
-    [error, setError] = useState("");
-  const [remove, setRemove] = useState<Activity | null>(null),
-    [snapshotDay, setSnapshotDay] = useState(-1);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [editor, setEditor] = useState<Activity | null>(null);
+  const [window, setWindow] = useState<Window | null>(null);
+  const [error, setError] = useState("");
+  const [snapshotDay, setSnapshotDay] = useState(-1);
   const [previewDay, setPreviewDay] = useState(-1);
-  const [highlightId, setHighlightId] = useState(""),
-    [status, setStatus] = useState("");
-  const highlightTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const [highlightId, setHighlightId] = useState("");
+  const [status, setStatus] = useState("");
+  const [undoSnapshot, setUndoSnapshot] = useState<TripDay[] | null>(null);
+  const [sideTab, setSideTab] = useState<"places" | "map">("places");
+  const [selectedMapPin, setSelectedMapPin] = useState("");
+  const [showAssist, setShowAssist] = useState(false);
+
+  const highlightTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
   useEffect(() => () => globalThis.clearTimeout(highlightTimer.current), []);
-  const announce = (id: string, message: string) => {
+
+  const announce = (id: string, message: string, previousDays?: TripDay[]) => {
     setHighlightId(id);
     setStatus(message);
+    if (previousDays) setUndoSnapshot(previousDays);
     globalThis.clearTimeout(highlightTimer.current);
     highlightTimer.current = globalThis.setTimeout(() => {
       setHighlightId("");
-      setStatus("");
-    }, 1900);
-    requestAnimationFrame(() =>
-      document.getElementById(`activity-${id}`)?.scrollIntoView({
-        behavior: globalThis.matchMedia("(prefers-reduced-motion: reduce)")
-          .matches
-          ? "auto"
-          : "smooth",
-        block: "nearest",
-      }),
-    );
+    }, 2000);
+    if (id) {
+      requestAnimationFrame(() =>
+        document.getElementById(`activity-${id}`)?.scrollIntoView({
+          behavior: globalThis.matchMedia("(prefers-reduced-motion: reduce)")
+            .matches
+            ? "auto"
+            : "smooth",
+          block: "nearest",
+        }),
+      );
+    }
   };
-  const dayIndex = Math.min(draft.selectedDay, draft.days.length - 1),
-    day = draft.days[dayIndex];
+
+  const dayIndex = Math.min(draft.selectedDay, draft.days.length - 1);
+  const day = draft.days[dayIndex];
   if (!day) return null;
+
   const currentPlace = discoveryPlace(preview || placeId || "");
   const activeDays = draft.days.slice(0, request.days);
   const visitDays = currentPlace
@@ -534,6 +583,7 @@ export function ManualItinerary({
     visitDays[0];
   const showCatalog = dayIndex < request.days && !day.transfer;
   const baseName = destination(day.destination)?.name;
+
   const found = showCatalog
     ? filterDirectory({
         group: groupForBase(day.destination) ?? "all",
@@ -541,6 +591,7 @@ export function ManualItinerary({
         search: draft.search,
       }).filter((place) => catalogFitsDay(place.itinerary_base_slug, day))
     : [];
+
   const selectDay = (index: number) => ({
     ...draft,
     ...(draft.days[index]?.destination !== day.destination
@@ -549,28 +600,80 @@ export function ManualItinerary({
     selectedDay: index,
     page: 1,
   });
+
   const page = Math.min(draft.page, Math.max(1, Math.ceil(found.length / 6)));
   const updateDay = (next: TripDay) =>
     change({
       ...draft,
       days: draft.days.map((d, i) => (i === dayIndex ? next : d)),
     });
+
   const closePreview = () => {
     setPreview(null);
     setPreviewDay(-1);
     setError("");
     closeIncoming?.();
   };
+
+  const alreadyInTrip = (place: DiscoveryPlace) => {
+    const stop = discoveryStop(place);
+    return draft.days.some((d) =>
+      d.activities.some(
+        (a) =>
+          a.manual?.placeId === place.id ||
+          (stop?.canonicalId && a.canonicalStopId === stop.canonicalId) ||
+          (stop?.id && a.catalogStopId === stop.id),
+      ),
+    );
+  };
+
+  const quickAddPlace = (place: DiscoveryPlace) => {
+    if (alreadyInTrip(place)) {
+      setError(`${place.name} is already on your itinerary.`);
+      return;
+    }
+    if (day.activities.length >= 30) {
+      setError("This day is full. Move a stop or choose another day.");
+      return;
+    }
+    try {
+      const activity = quickCatalogActivity(place.id, request, day);
+      const prevDays = draft.days;
+      change({
+        ...draft,
+        days: draft.days.map((row, i) =>
+          i === dayIndex
+            ? { ...row, activities: [...row.activities, activity] }
+            : row,
+        ),
+      });
+      setError("");
+      announce(
+        activity.id,
+        isTimed(activity)
+          ? `Added ${place.name} at ${activity.start} on Day ${dayIndex + 1}.`
+          : `Added ${place.name} (Flexible) to Day ${dayIndex + 1}.`,
+        prevDays,
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Could not add this place.",
+      );
+    }
+  };
+
   const canMoveTo = (activity: Activity, candidate: TripDay) =>
     candidate.activities.length < 30 &&
     (!(activity.manual?.placeId || activity.catalogStopId) ||
       !misplaced(activity, candidate));
+
   const move = (activity: Activity, target: number) => {
     const chosen = activeDays[target];
     if (!chosen || !canMoveTo(activity, chosen)) {
       setError("Choose a day with room at the place’s destination.");
       return;
     }
+    const prevDays = draft.days;
     change({
       ...draft,
       days: draft.days.map((d, i) =>
@@ -597,8 +700,63 @@ export function ManualItinerary({
       ),
     });
     setError("");
+    announce("", `Moved ${activity.name} to Day ${target + 1}.`, prevDays);
   };
+
+  const reorderActivity = (activityId: string, delta: -1 | 1) => {
+    const idx = day.activities.findIndex((a) => a.id === activityId);
+    const swapIdx = idx + delta;
+    if (idx < 0 || swapIdx < 0 || swapIdx >= day.activities.length) return;
+    const activities = [...day.activities];
+    [activities[idx], activities[swapIdx]] = [
+      activities[swapIdx],
+      activities[idx],
+    ];
+    updateDay({ ...day, activities });
+    announce(
+      activityId,
+      `Moved ${day.activities[idx].name} ${delta < 0 ? "up" : "down"}.`,
+    );
+  };
+
+  const toggleLock = (activity: Activity) => {
+    updateDay({
+      ...day,
+      activities: day.activities.map((a) =>
+        a.id === activity.id ? { ...a, locked: !a.locked } : a,
+      ),
+    });
+  };
+
+  const removeActivity = (activity: Activity) => {
+    const prevDays = draft.days;
+    updateDay({
+      ...day,
+      activities: day.activities.filter((a) => a.id !== activity.id),
+    });
+    announce("", `Removed ${activity.name} from Day ${dayIndex + 1}.`, prevDays);
+  };
+
   const warnings = manualDayWarnings(day, request);
+  const totals = manualBudgetTotals(activeDays, draft.budget);
+  const totalStops = activeDays.reduce((sum, d) => sum + d.activities.length, 0);
+
+  const timedActivities = day.activities
+    .filter(isTimed)
+    .sort((a, b) => a.start.localeCompare(b.start));
+  const flexibleActivities = day.activities.filter((a) => !isTimed(a));
+  const pinnedCount = day.activities.filter(
+    (a) => a.lat !== null && a.lng !== null,
+  ).length;
+  const dayPlannedCost =
+    day.stay +
+    day.food +
+    day.transport +
+    day.activities.reduce(
+      (sum, a) => sum + (a.manual?.price === "unknown" ? 0 : a.cost),
+      0,
+    );
+
   let previewActivity: Activity | undefined;
   if (currentPlace && catalogIndex !== undefined) {
     try {
@@ -611,372 +769,634 @@ export function ManualItinerary({
       /* choose a compatible day in the preview */
     }
   }
-  return (
-    <div className="manual-board">
-      <label>
-        Itinerary day
-        <select
-          value={dayIndex}
-          onChange={(e) => {
-            change(selectDay(Number(e.target.value)));
-            setError("");
-            setHighlightId("");
-            setStatus("");
-          }}
-        >
-          {draft.days.map((d, i) => (
-            <option value={i} key={d.id}>
-              Day {i + 1} · {destination(d.destination)?.name} · {d.date}
-              {i >= request.days
-                ? " · Outside trip"
-                : d.transfer
-                  ? " · Connection"
-                  : ""}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className="manual-day">
-        <h3>
-          Day {dayIndex + 1} · {day.title}
-        </h3>
-        <p className="manual-status" role="status" aria-live="polite">
-          {status}
-        </p>
-        {dayIndex >= request.days && (
-          <p className="notice">
-            This day is outside your trip dates. Move or remove its activities
-            and time windows, or add the day back in The basics.
-          </p>
-        )}
-        {!!warnings.length && (
-          <div className="notice" role="status">
-            <ul>
-              {warnings.map((warning) => (
-                <li key={warning}>{warning}</li>
-              ))}
-            </ul>
-            <p>Edit a time or move a stop if you want to adjust this day.</p>
+
+  const renderActivityCard = (a: Activity, i: number, list: Activity[]) => (
+    <li
+      key={a.id}
+      id={`activity-${a.id}`}
+      className={`manual-stop-card ${highlightId === a.id ? "is-highlighted" : ""} ${selectedMapPin === a.id ? "is-map-selected" : ""}`}
+    >
+      <div className="manual-stop-top">
+        <div className="manual-stop-main">
+          <div className="manual-stop-badges">
+            <span className={`time-pill ${isTimed(a) ? "" : "flexible"}`}>
+              {isTimed(a) ? `${a.start}–${endTime(a)}` : "Flexible"}
+            </span>
+            <span className="cost-pill">{activityCostLabel(a)}</span>
+            {a.locked && (
+              <span className="locked-label">
+                <LockKeyhole size={12} /> Fixed
+              </span>
+            )}
           </div>
-        )}
-        {day.transfer && (
-          <p>
-            This day is set aside for travel. You can add your own transport or
-            meal plans below.
-          </p>
-        )}
-        {!day.transfer && !day.activities.length && <p>This day is open.</p>}
-        <ol className="manual-items">
-          {day.activities.map((a, i) => (
-            <li
-              key={a.id}
-              id={`activity-${a.id}`}
-              className={highlightId === a.id ? "is-highlighted" : undefined}
-            >
-              <div>
-                <strong>{a.name}</strong>
-                <p>
-                  {isTimed(a) ? `${a.start}–${endTime(a)}` : "Flexible"} ·{" "}
-                  {activityCostLabel(a)}
-                  {a.locked ? " · Fixed" : ""}
-                </p>
-              </div>
-              <div className="manual-item-actions">
-                <button
-                  className="text-link"
-                  onClick={() => {
-                    setEditor(a);
-                    setSnapshotDay(dayIndex);
-                  }}
-                >
-                  Edit
-                </button>
-                <button
-                  className="text-link"
-                  disabled={i === 0}
-                  aria-label={`Move ${a.name} up`}
-                  onClick={() => {
-                    const activities = [...day.activities];
-                    [activities[i - 1], activities[i]] = [
-                      activities[i],
-                      activities[i - 1],
-                    ];
-                    updateDay({ ...day, activities });
-                    announce(a.id, `Moved ${a.name} up.`);
-                  }}
-                >
-                  ↑
-                </button>
-                <button
-                  className="text-link"
-                  disabled={i === day.activities.length - 1}
-                  aria-label={`Move ${a.name} down`}
-                  onClick={() => {
-                    const activities = [...day.activities];
-                    [activities[i + 1], activities[i]] = [
-                      activities[i],
-                      activities[i + 1],
-                    ];
-                    updateDay({ ...day, activities });
-                    announce(a.id, `Moved ${a.name} down.`);
-                  }}
-                >
-                  ↓
-                </button>
-                <label>
-                  Move to day
-                  <select
-                    aria-label={`Move ${a.name} to day`}
-                    value=""
-                    onChange={(e) => {
-                      if (e.target.value) move(a, Number(e.target.value));
-                    }}
-                  >
-                    <option value="">Choose day</option>
-                    {activeDays.map(
-                      (d, j) =>
-                        j !== dayIndex &&
-                        canMoveTo(a, d) && (
-                          <option key={d.id} value={j}>
-                            Day {j + 1} · {destination(d.destination)?.name}
-                          </option>
-                        ),
-                    )}
-                  </select>
-                </label>
-                <button className="text-link" onClick={() => setRemove(a)}>
-                  Remove
-                </button>
-              </div>
-            </li>
-          ))}
-        </ol>
-        {error && !currentPlace && (
-          <p className="notice error" role="alert">
-            {error}
-          </p>
-        )}
-        {dayIndex < request.days && (
-          <details className="manual-extras">
-            <summary>Add your own activity</summary>
-            <div className="trip-toolbar">
-              {["Personal activity", "Meal", "Reservation", "Rest"].map(
-                (kind) => (
-                  <button
-                    key={kind}
-                    className="button secondary small"
-                    disabled={day.activities.length >= 30}
-                    onClick={() => {
-                      setSnapshotDay(dayIndex);
-                      setEditor({
-                        ...blankActivity(
-                          "",
-                          "09:00",
-                          kind === "Meal" ? "Food" : kind,
-                        ),
-                        description: "",
-                        locked: kind === "Reservation",
-                        manual: {
-                          ...manualDefaults,
-                          base: day.transfer ? undefined : day.destination,
-                        },
-                      });
-                    }}
-                  >
-                    Add {kind.toLowerCase()}
-                  </button>
-                ),
-              )}
-            </div>
-          </details>
-        )}
-      </div>
-      {showCatalog && (
-        <section className="manual-catalog" aria-label="Places for this day">
-          <h3>Places to visit in {baseName}</h3>
-          <div className="form-grid">
-            <label>
-              Search places
-              <input
-                type="search"
-                value={draft.search}
-                onChange={(e) =>
-                  change({ ...draft, search: e.target.value, page: 1 })
-                }
-              />
-            </label>
-            <label>
-              Category
-              <select
-                value={draft.category}
-                onChange={(e) =>
-                  change({ ...draft, category: e.target.value, page: 1 })
-                }
-              >
-                <option value="all">All categories</option>
-                {directoryCategories.map((category) => (
-                  <option key={category}>{category}</option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <p role="status">
-            {found.length
-              ? `${found.length} ${found.length === 1 ? "place" : "places"}`
-              : `No places found in ${baseName}.`}
-          </p>
-          {!found.length && (draft.search || draft.category !== "all") && (
+          <strong className="manual-stop-title">{a.name}</strong>
+        </div>
+        <div className="manual-item-actions">
+          {a.lat !== null && showCatalog && (
             <button
               type="button"
-              className="text-link plain-button"
-              onClick={() =>
-                change({ ...draft, search: "", category: "all", page: 1 })
-              }
+              className="icon-button"
+              aria-label={`Show ${a.name} on map`}
+              title="Show on map"
+              onClick={() => {
+                setSelectedMapPin(a.id);
+                setSideTab("map");
+              }}
             >
-              Clear filters
+              <MapPin size={14} />
             </button>
           )}
-          <div className="manual-catalog-results">
-            {found.slice((page - 1) * 6, page * 6).map((p) => {
-              const place = discoveryPlace(p.id)!;
-              return (
-                <CatalogPreview key={p.id} place={place} request={request}>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label={`Edit ${a.name}`}
+            title="Edit time & details"
+            onClick={() => {
+              setEditor(a);
+              setSnapshotDay(dayIndex);
+            }}
+          >
+            <Pencil size={14} />
+          </button>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label={`${a.locked ? "Unlock" : "Lock"} ${a.name}`}
+            title={
+              a.locked ? "Unlock fixed commitment" : "Mark as fixed commitment"
+            }
+            onClick={() => toggleLock(a)}
+          >
+            {a.locked ? (
+              <LockKeyhole size={14} />
+            ) : (
+              <LockKeyholeOpen size={14} />
+            )}
+          </button>
+          {!isTimed(a) && list.length > 1 && (
+            <>
+              <button
+                type="button"
+                className="icon-button"
+                disabled={i === 0}
+                aria-label={`Move ${a.name} up`}
+                onClick={() => reorderActivity(a.id, -1)}
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                className="icon-button"
+                disabled={i === list.length - 1}
+                aria-label={`Move ${a.name} down`}
+                onClick={() => reorderActivity(a.id, 1)}
+              >
+                ↓
+              </button>
+            </>
+          )}
+          {activeDays.length > 1 && (
+            <select
+              className="compact-move-select"
+              aria-label={`Move ${a.name} to day`}
+              value=""
+              onChange={(e) => {
+                if (e.target.value) move(a, Number(e.target.value));
+              }}
+            >
+              <option value="">Move…</option>
+              {activeDays.map(
+                (d, j) =>
+                  j !== dayIndex &&
+                  canMoveTo(a, d) && (
+                    <option key={d.id} value={j}>
+                      Day {j + 1} · {destination(d.destination)?.name}
+                    </option>
+                  ),
+              )}
+            </select>
+          )}
+          <HoldButton
+            className="icon-button"
+            aria-label={`Remove ${a.name}`}
+            title="Hold to remove"
+            holdMs={700}
+            onConfirm={() => removeActivity(a)}
+          >
+            <Trash2 size={14} />
+          </HoldButton>
+        </div>
+      </div>
+    </li>
+  );
+
+  return (
+    <div className="manual-board">
+      <div className="manual-top-bar">
+        <div className="manual-cost-pill">
+          <span>Planned subtotal:</span>
+          <strong>{peso(totals.planned)}</strong>
+          {draft.budget.limit !== null && (
+            <span className="fine-print">
+              / {peso(draft.budget.limit)} limit
+            </span>
+          )}
+        </div>
+        {onDraftTrip && (
+          <ProgressButton
+            type="button"
+            className="button secondary small"
+            busy={draftBusy}
+            busyLabel="Drafting plan…"
+            onClick={onDraftTrip}
+          >
+            <Sparkles size={14} />{" "}
+            {totalStops > 0
+              ? "Re-draft full trip with AI"
+              : "Draft full trip with AI"}
+          </ProgressButton>
+        )}
+      </div>
+
+      <div className="day-tabs manual-day-tabs" role="tablist" aria-label="Itinerary days">
+        {draft.days.map((d, i) => {
+          const outside = i >= request.days;
+          const dayWarnings = manualDayWarnings(d, request).length;
+          return (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={i === dayIndex}
+              className={`${i === dayIndex ? "selected" : ""} ${outside ? "outside" : ""}`}
+              key={d.id}
+              onClick={() => {
+                change(selectDay(i));
+                setError("");
+                setHighlightId("");
+                setStatus("");
+                setSelectedMapPin("");
+              }}
+            >
+              <span>
+                Day {i + 1}
+                {dayWarnings > 0 && " ⚠"}
+              </span>
+              <small>
+                {destination(d.destination)?.name} ·{" "}
+                {outside
+                  ? "Outside trip"
+                  : d.transfer
+                    ? "Travel"
+                    : d.activities.length
+                      ? `${d.activities.length} ${d.activities.length === 1 ? "stop" : "stops"}`
+                      : "Open"}
+              </small>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className={`manual-workspace ${showCatalog ? "" : "single-col"}`}>
+        <div className="manual-day">
+          <div className="manual-day-header">
+            <div>
+              <span className="eyebrow">
+                {day.date} · {day.transfer ? "CONNECTION DAY" : destination(day.destination)?.name.toUpperCase()}
+              </span>
+              <h3>
+                Day {dayIndex + 1} · {day.title}
+              </h3>
+              <p className="fine-print">
+                {peso(dayPlannedCost)} estimated for Day {dayIndex + 1}
+              </p>
+            </div>
+            {showCatalog && (
+              <button
+                type="button"
+                className={`button small ${showAssist ? "" : "secondary"}`}
+                aria-expanded={showAssist}
+                onClick={() => setShowAssist((prev) => !prev)}
+              >
+                <Sparkles size={15} /> {showAssist ? "Hide AI Assist" : "AI Assist"}
+              </button>
+            )}
+          </div>
+
+          {status && (
+            <div className="manual-status-bar" role="status" aria-live="polite">
+              <span>{status}</span>
+              <div className="trip-toolbar">
+                {highlightId && (
                   <button
-                    className="button secondary small"
+                    type="button"
+                    className="text-link plain-button"
                     onClick={() => {
-                      setPreview(p.id);
-                      setPreviewDay(dayIndex);
-                      setError("");
+                      const target = day.activities.find(
+                        (a) => a.id === highlightId,
+                      );
+                      if (target) {
+                        setEditor(target);
+                        setSnapshotDay(dayIndex);
+                      }
                     }}
                   >
-                    Add to day…
+                    Edit time/details
                   </button>
-                </CatalogPreview>
-              );
-            })}
-          </div>
-          {found.length > 6 && (
-            <div className="trip-toolbar">
-              <button
-                className="text-link"
-                disabled={page <= 1}
-                onClick={() => change({ ...draft, page: page - 1 })}
-              >
-                Previous places
-              </button>
-              <span>
-                Page {page} of {Math.max(1, Math.ceil(found.length / 6))}
-              </span>
-              <button
-                className="text-link"
-                disabled={page * 6 >= found.length}
-                onClick={() => change({ ...draft, page: page + 1 })}
-              >
-                Next places
-              </button>
+                )}
+                {undoSnapshot && (
+                  <button
+                    type="button"
+                    className="text-link plain-button"
+                    onClick={() => {
+                      change({ ...draft, days: undoSnapshot });
+                      setUndoSnapshot(null);
+                      setHighlightId("");
+                      setStatus("Undid last change.");
+                    }}
+                  >
+                    <RotateCcw size={13} /> Undo
+                  </button>
+                )}
+              </div>
             </div>
           )}
-        </section>
-      )}
-      <details className="manual-day manual-extras">
-        <summary>Free time and suggestions</summary>
-        {day.activities.some((a) => !isTimed(a)) && (
-          <p>
-            Some stops have flexible times. Choose specific hours if you want
-            suggestions for a gap.
-          </p>
-        )}
-        {dayWindows(day).map((gap) => (
-          <div className="manual-window" key={gap.id}>
-            <div>
-              <strong>
-                {gap.start}–{gap.end}
-              </strong>{" "}
-              ·{" "}
-              {gap.intent === "free"
-                ? "Keep free"
-                : gap.intent === "open"
-                  ? "Open to suggestions"
-                  : "Unplanned"}
+
+          {dayIndex >= request.days && (
+            <p className="notice">
+              This day is outside your trip dates. Move or remove its activities
+              and time blocks, or increase your days in The basics.
+            </p>
+          )}
+
+          {!!warnings.length && (
+            <details className="manual-warnings-pill" role="status">
+              <summary>
+                {warnings.length}{" "}
+                {warnings.length === 1 ? "schedule note" : "schedule notes"} to
+                check
+              </summary>
+              <ul>
+                {warnings.map((warning) => (
+                  <li key={warning}>{warning}</li>
+                ))}
+              </ul>
+            </details>
+          )}
+
+          {error && !currentPlace && (
+            <p className="notice error" role="alert">
+              {error}
+            </p>
+          )}
+
+          {showAssist && showCatalog && (
+            <DayAssistPanel
+              request={request}
+              draft={draft}
+              change={change}
+              dayId={day.id}
+              onClose={() => setShowAssist(false)}
+            />
+          )}
+
+          {day.transfer && (
+            <div className="manual-empty-day">
+              <p>
+                This day is set aside for travel between destinations. Add your
+                confirmed ferry, flight, or meal times below.
+              </p>
             </div>
-            <button
-              className="text-link"
-              onClick={() =>
-                setWindow(
-                  day.windows?.some((w) => w.id === gap.id)
-                    ? gap
-                    : { ...gap, id: uid() },
-                )
-              }
-            >
-              Set intent
-            </button>
-            {day.windows?.some((w) => w.id === gap.id) && (
+          )}
+
+          {!day.transfer && !day.activities.length && (
+            <div className="manual-empty-day">
+              <p>
+                <strong>Day {dayIndex + 1} is open.</strong> Pick places from the{" "}
+                {baseName} directory, add your own note, or click{" "}
+                <strong>AI Assist</strong> for curated ideas.
+              </p>
+            </div>
+          )}
+
+          {!!timedActivities.length && (
+            <div className="manual-schedule-group">
+              <h4 className="manual-group-label">Scheduled</h4>
+              <ol className="manual-items">
+                {timedActivities.map((a, i) =>
+                  renderActivityCard(a, i, timedActivities),
+                )}
+              </ol>
+            </div>
+          )}
+
+          {!!flexibleActivities.length && (
+            <div className="manual-schedule-group">
+              <h4 className="manual-group-label">Anytime today (flexible)</h4>
+              <ol className="manual-items">
+                {flexibleActivities.map((a, i) =>
+                  renderActivityCard(a, i, flexibleActivities),
+                )}
+              </ol>
+            </div>
+          )}
+
+          {!!day.windows?.length && (
+            <div className="manual-schedule-group">
+              <h4 className="manual-group-label">Free time blocks</h4>
+              {day.windows.map((gap) => (
+                <div className="manual-window" key={gap.id}>
+                  <div>
+                    <strong>
+                      {gap.start}–{gap.end}
+                    </strong>{" "}
+                    ·{" "}
+                    {gap.intent === "free"
+                      ? "Protected free time"
+                      : gap.intent === "open"
+                        ? "Open to suggestions"
+                        : "Unplanned"}
+                  </div>
+                  <div className="trip-toolbar">
+                    <button
+                      type="button"
+                      className="text-link plain-button"
+                      onClick={() => setWindow(gap)}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      className="text-link plain-button"
+                      onClick={() =>
+                        updateDay({
+                          ...day,
+                          windows: day.windows?.filter((w) => w.id !== gap.id),
+                        })
+                      }
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {dayIndex < request.days && (
+            <div className="manual-quick-add" aria-label="Quick add to day">
               <button
-                className="text-link"
+                type="button"
+                className="button secondary small"
+                disabled={day.activities.length >= 30}
+                onClick={() => {
+                  setSnapshotDay(dayIndex);
+                  setEditor({
+                    ...blankActivity("", "09:00", "Personal activity"),
+                    description: "",
+                    manual: {
+                      ...manualDefaults,
+                      base: day.transfer ? undefined : day.destination,
+                    },
+                  });
+                }}
+              >
+                <Plus size={14} /> Custom activity
+              </button>
+              <button
+                type="button"
+                className="button secondary small"
+                disabled={day.activities.length >= 30}
+                onClick={() => {
+                  setSnapshotDay(dayIndex);
+                  setEditor({
+                    ...blankActivity("", "12:00", "Food"),
+                    description: "",
+                    manual: {
+                      ...manualDefaults,
+                      base: day.transfer ? undefined : day.destination,
+                    },
+                  });
+                }}
+              >
+                <Utensils size={14} /> Meal
+              </button>
+              <button
+                type="button"
+                className="button secondary small"
+                disabled={day.activities.length >= 30}
+                onClick={() => {
+                  setSnapshotDay(dayIndex);
+                  setEditor({
+                    ...blankActivity("", "18:00", "Reservation"),
+                    description: "",
+                    locked: true,
+                    manual: {
+                      ...manualDefaults,
+                      base: day.transfer ? undefined : day.destination,
+                    },
+                  });
+                }}
+              >
+                <CalendarClock size={14} /> Booking
+              </button>
+              <button
+                type="button"
+                className="button secondary small"
+                disabled={(day.windows?.length ?? 0) >= 20}
                 onClick={() =>
-                  updateDay({
-                    ...day,
-                    windows: day.windows?.filter((w) => w.id !== gap.id),
+                  setWindow({
+                    id: uid(),
+                    start: "13:00",
+                    end: "15:00",
+                    intent: "free",
                   })
                 }
               >
-                Remove window
+                <Coffee size={14} /> Free time
               </button>
-            )}
-            {gap.intent === "open" &&
-              suggest &&
-              dayIndex < request.days &&
-              !day.transfer && (
-                <button
-                  className="button secondary small"
-                  onClick={() => suggest({ dayId: day.id, windowId: gap.id })}
+            </div>
+          )}
+        </div>
+
+        {showCatalog && (
+          <aside className="manual-side-col" aria-label="Places and map for this day">
+            <div className="manual-side-tabs" role="tablist" aria-label="Day tools">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={sideTab === "places"}
+                className={sideTab === "places" ? "selected" : ""}
+                onClick={() => setSideTab("places")}
+              >
+                Browse places ({found.length})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={sideTab === "map"}
+                className={sideTab === "map" ? "selected" : ""}
+                onClick={() => setSideTab("map")}
+              >
+                <MapPin size={14} /> Day map ({pinnedCount})
+              </button>
+            </div>
+
+            {sideTab === "places" ? (
+              <section className="manual-catalog" aria-label="Places for this day">
+                <h3>Places in {baseName}</h3>
+                <div className="form-grid">
+                  <label>
+                    Search places
+                    <input
+                      type="search"
+                      placeholder={`Search ${baseName}…`}
+                      value={draft.search}
+                      onChange={(e) =>
+                        change({ ...draft, search: e.target.value, page: 1 })
+                      }
+                    />
+                  </label>
+                  <label>
+                    Category
+                    <select
+                      value={draft.category}
+                      onChange={(e) =>
+                        change({ ...draft, category: e.target.value, page: 1 })
+                      }
+                    >
+                      <option value="all">All categories</option>
+                      {directoryCategories.map((category) => (
+                        <option key={category}>{category}</option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                <p role="status" className="fine-print">
+                  {found.length
+                    ? `${found.length} ${found.length === 1 ? "place" : "places"}`
+                    : `No places found in ${baseName}.`}
+                </p>
+                {!found.length && (draft.search || draft.category !== "all") && (
+                  <button
+                    type="button"
+                    className="text-link plain-button"
+                    onClick={() =>
+                      change({ ...draft, search: "", category: "all", page: 1 })
+                    }
+                  >
+                    Clear filters
+                  </button>
+                )}
+                <div className="manual-catalog-results">
+                  {found.slice((page - 1) * 6, page * 6).map((p) => {
+                    const place = discoveryPlace(p.id)!;
+                    const added = alreadyInTrip(place);
+                    return (
+                      <CatalogPreview
+                        key={p.id}
+                        place={place}
+                        request={request}
+                        compact
+                      >
+                        <button
+                          type="button"
+                          className="button small"
+                          disabled={added || day.activities.length >= 30}
+                          onClick={() => quickAddPlace(place)}
+                        >
+                          {added ? (
+                            "Already in trip"
+                          ) : (
+                            <>
+                              <Plus size={14} /> Add to Day {dayIndex + 1}
+                            </>
+                          )}
+                        </button>
+                      </CatalogPreview>
+                    );
+                  })}
+                </div>
+                {found.length > 6 && (
+                  <div className="trip-toolbar">
+                    <button
+                      type="button"
+                      className="text-link plain-button"
+                      disabled={page <= 1}
+                      onClick={() => change({ ...draft, page: page - 1 })}
+                    >
+                      Previous places
+                    </button>
+                    <span className="fine-print">
+                      Page {page} of {Math.max(1, Math.ceil(found.length / 6))}
+                    </span>
+                    <button
+                      type="button"
+                      className="text-link plain-button"
+                      disabled={page * 6 >= found.length}
+                      onClick={() => change({ ...draft, page: page + 1 })}
+                    >
+                      Next places
+                    </button>
+                  </div>
+                )}
+              </section>
+            ) : (
+              <div className="manual-map-panel">
+                <Suspense
+                  fallback={
+                    <div className="map-loading">Unfolding your map…</div>
+                  }
                 >
-                  Suggest a stop
-                </button>
-              )}
-          </div>
-        ))}
-        {dayIndex < request.days && (
-          <button
-            className="button secondary small"
-            disabled={(day.windows?.length ?? 0) >= 20}
-            onClick={() =>
-              setWindow({
-                id: uid(),
-                start: "10:00",
-                end: "11:00",
-                intent: "unplanned",
-              })
-            }
-          >
-            Add a time window
-          </button>
+                  <TripMap
+                    key={day.id}
+                    activities={day.activities}
+                    slug={day.destination}
+                    selected={selectedMapPin}
+                    onSelect={(id) => setSelectedMapPin(id)}
+                  />
+                </Suspense>
+                <p className="fine-print">
+                  Approximate stop locations for Day {dayIndex + 1}. No verified
+                  road or marine route is drawn.
+                </p>
+              </div>
+            )}
+          </aside>
         )}
-      </details>
+      </div>
+
       {currentPlace && !editor && (
         <ConfirmDialog
           title={`Add ${currentPlace.name}?`}
-          action="Set visit details"
+          action={`Add to Day ${catalogIndex !== undefined ? catalogIndex + 1 : ""}`}
           confirmDisabled={!previewActivity}
           onClose={closePreview}
           onConfirm={() => {
             if (!previewActivity || catalogIndex === undefined) return;
-            if (
-              draft.days.some((d) =>
-                d.activities.some(
-                  (a) =>
-                    a.manual?.placeId === currentPlace.id ||
-                    (previewActivity?.canonicalStopId &&
-                      a.canonicalStopId === previewActivity.canonicalStopId),
-                ),
-              )
-            ) {
+            if (alreadyInTrip(currentPlace)) {
               setError("This place is already on your itinerary.");
               return;
             }
-            setSnapshotDay(catalogIndex);
-            setEditor(previewActivity);
+            const targetDay = draft.days[catalogIndex];
+            const activity = quickCatalogActivity(
+              currentPlace.id,
+              request,
+              targetDay,
+            );
+            const prevDays = draft.days;
+            change({
+              ...selectDay(catalogIndex),
+              days: draft.days.map((row, i) =>
+                i === catalogIndex
+                  ? { ...row, activities: [...row.activities, activity] }
+                  : row,
+              ),
+            });
+            announce(
+              activity.id,
+              `Added ${currentPlace.name} to Day ${catalogIndex + 1}.`,
+              prevDays,
+            );
             closePreview();
           }}
         >
@@ -1027,6 +1447,7 @@ export function ManualItinerary({
           )}
         </ConfirmDialog>
       )}
+
       {editor && (
         <ActivityForm
           key={editor.id}
@@ -1052,7 +1473,7 @@ export function ManualItinerary({
               )
             )
               throw new Error(
-                "That time is marked Keep free. Choose another time or edit the window.",
+                "That time is marked as protected free time. Choose another time or edit the block.",
               );
             const updated = {
               ...activity,
@@ -1062,6 +1483,7 @@ export function ManualItinerary({
                   (original?.locked && original.manual?.reviewedDate) || d.date,
               },
             };
+            const prevDays = draft.days;
             change({
               ...selectDay(snapshotDay),
               days: draft.days.map((row, i) =>
@@ -1082,11 +1504,13 @@ export function ManualItinerary({
               exists
                 ? `Updated Day ${snapshotDay + 1}.`
                 : `Added to Day ${snapshotDay + 1}.`,
+              prevDays,
             );
             setEditor(null);
           }}
         />
       )}
+
       {window && (
         <WindowForm
           initial={window}
@@ -1097,7 +1521,7 @@ export function ManualItinerary({
               !day.windows?.some((w) => w.id === value.id)
             )
               throw new Error(
-                "This day already has 20 time windows. Edit or remove an existing window first.",
+                "This day already has 20 free-time blocks. Edit or remove an existing one first.",
               );
             if (
               day.windows?.some(
@@ -1108,7 +1532,7 @@ export function ManualItinerary({
               )
             )
               throw new Error(
-                "Choose a window that does not overlap another saved window.",
+                "Choose a time block that does not overlap another saved block.",
               );
             updateDay({
               ...day,
@@ -1120,23 +1544,6 @@ export function ManualItinerary({
             setWindow(null);
           }}
         />
-      )}
-      {remove && (
-        <ConfirmDialog
-          title={`Remove ${remove.name}?`}
-          action="Remove activity"
-          hold
-          onClose={() => setRemove(null)}
-          onConfirm={() => {
-            updateDay({
-              ...day,
-              activities: day.activities.filter((a) => a.id !== remove.id),
-            });
-            setRemove(null);
-          }}
-        >
-          <p>Remove this activity from Day {dayIndex + 1}.</p>
-        </ConfirmDialog>
       )}
     </div>
   );

@@ -26,6 +26,7 @@ import {
   X,
   Utensils,
   Coffee,
+  Sparkles,
 } from "lucide-react";
 import {
   tripSchema,
@@ -39,8 +40,8 @@ import {useAccount,GoogleSignIn} from "./account-provider";
 import {loadAccountTrip,saveAccountTrip,pendingAction,privateDraftKey,AccountClientError} from "@/lib/account-client";
 import type {AccountTrip} from "@/lib/account-contract";
 import ConfirmDialog from "./confirm-dialog";
-import { HoldButton, ProgressButton, useTabGlide } from "./motion";
 import TextEditDialog from "./text-edit-dialog";
+import { HoldButton, ProgressButton, useTabGlide } from "./motion";
 import {discoveryPlace} from "@/lib/discovery";
 import {dateOffset} from "@/lib/engine";
 import {
@@ -65,6 +66,7 @@ import {
 import ActivityEditor from "./activity-editor";
 import { PlacePreview } from "./place-cover";
 import { ManualItinerary, ManualBudgetFields } from "./manual-itinerary";
+import { DayAssistPanel } from "./manual-suggestions";
 import { emptyManualDraft, activityCostLabel, isTimed } from "@/lib/manual-planning";
 import WeatherPanel from "./weather-panel";
 import {
@@ -89,6 +91,22 @@ function download(trip: Trip) {
   a.download = `lakbay-${trip.id}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function dayDateLabel(value: string) {
+  const date = new Date(`${value}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleDateString("en-PH", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
+}
+function durationLabel(minutes: number) {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (!hours) return `${rest} min`;
+  if (!rest) return `${hours} hr`;
+  return `${hours} hr ${rest} min`;
 }
 export default function TripView() {
   const path = usePathname();
@@ -116,6 +134,7 @@ export default function TripView() {
   useEffect(() => () => window.clearTimeout(highlightTimer.current), []);
   const [readonly, setReadonly] = useState(false);
   const [planB, setPlanB] = useState(false);
+  const [showAiAssist, setShowAiAssist] = useState(false);
   const [scenario, setScenario] = useState<string>("Heavy rain");
   const [proposal, setProposal] = useState<Trip | null>(null);
   const [rainPreview, setRainPreview] = useState<RainAlternative | null>(null);
@@ -482,26 +501,36 @@ export default function TripView() {
         </>
       )}
       {((tab === "Itinerary" && trip.mode !== "manual") || tab === "Map") && (
-        <>
-          <div className="day-tabs">
-            {trip.days.map((d, i) => (
-              <button
-                className={i === dayIndex ? "selected" : ""}
-                key={d.id}
-                onClick={() => {
-                  setDayIndex(i);
-                  setSelected("");
-                  setHighlight("");
-                  setHighlightNotice("");
-                  setProposal(null);
-                  setPlanB(false);
-                  setRainPreview(null);
-                }}
-              >
-                Day {i + 1}
-                <small>{destination(d.destination)?.name}</small>
-              </button>
-            ))}
+        <div className="trip-itinerary">
+          <div className="day-tabs" role="group" aria-label="Itinerary days">
+            {trip.days.map((d, i) => {
+              const place = destination(d.destination)?.name;
+              return (
+                <button
+                  className={i === dayIndex ? "selected" : ""}
+                  key={d.id}
+                  aria-label={`Day ${i + 1} ${place ?? ""}`.trim()}
+                  aria-pressed={i === dayIndex}
+                  onClick={() => {
+                    setDayIndex(i);
+                    setSelected("");
+                    setHighlight("");
+                    setHighlightNotice("");
+                    setProposal(null);
+                    setPlanB(false);
+                    setShowAiAssist(false);
+                    setRainPreview(null);
+                  }}
+                >
+                  <span className="day-tab-label">Day {i + 1}</span>
+                  <span className="day-tab-place">{place}</span>
+                  <span className="day-tab-stops" aria-hidden="true">
+                    {d.activities.length}{" "}
+                    {d.activities.length === 1 ? "stop" : "stops"}
+                  </span>
+                </button>
+              );
+            })}
           </div>
           <div
             className={`itinerary-layout ${tab === "Map" ? "map-only" : ""}`}
@@ -509,10 +538,25 @@ export default function TripView() {
             <div className="itinerary-column">
               <div className="day-heading">
                 <span className="eyebrow">
-                  {day.date} · {trip.request.pace.toUpperCase()} PACE
+                  {dayDateLabel(day.date)} · {trip.request.pace.toUpperCase()}{" "}
+                  PACE
                 </span>
                 <h2>{day.title}</h2>
-                <p>{peso(dayCost(day))} estimated for the group</p>
+                <ul className="day-facts" aria-label="Day at a glance">
+                  <li>
+                    <MapPin size={14} />
+                    {destination(day.destination)?.name}
+                  </li>
+                  <li>
+                    <Clock size={14} />
+                    {day.activities.length}{" "}
+                    {day.activities.length === 1 ? "stop" : "stops"}
+                  </li>
+                  <li>
+                    <Wallet size={14} />
+                    {peso(dayCost(day))} group estimate
+                  </li>
+                </ul>
               </div>
               <WeatherPanel
                 key={day.id}
@@ -569,7 +613,7 @@ export default function TripView() {
                   </details>
                 ))}
               {warnings.length > 0 && (
-                <details className="validation-notes" open>
+                <details className="validation-notes">
                   <summary>
                     {warnings.length} planning{" "}
                     {warnings.length === 1 ? "note" : "notes"} to check
@@ -580,7 +624,11 @@ export default function TripView() {
                 </details>
               )}
               {!readonly && (
-                <div className="day-actions">
+                <div
+                  className="day-actions"
+                  aria-label="Day planning actions"
+                  role="group"
+                >
                   <button
                     className="text-link plain-button"
                     disabled={day.transfer}
@@ -596,6 +644,7 @@ export default function TripView() {
                     className="text-link plain-button"
                     onClick={() => {
                       setPlanB(!planB);
+                      setShowAiAssist(false);
                       setProposal(null);
                       setRainPreview(null);
                     }}
@@ -603,7 +652,32 @@ export default function TripView() {
                     <CloudRain size={16} />
                     Make a Plan B
                   </button>
+                  <button
+                    className="text-link plain-button"
+                    disabled={day.transfer}
+                    onClick={() => {
+                      setShowAiAssist(!showAiAssist);
+                      setPlanB(false);
+                    }}
+                  >
+                    <Sparkles size={16} />
+                    {showAiAssist ? "Hide AI Assist" : "AI Assist"}
+                  </button>
                 </div>
+              )}
+              {showAiAssist && !readonly && !day.transfer && (
+                <DayAssistPanel
+                  request={trip.request}
+                  draft={{
+                    ...emptyManualDraft,
+                    days: trip.days,
+                    selectedDay: dayIndex,
+                    budget: { limit: budgetSummary(trip).budget, additional: null },
+                  }}
+                  dayId={day.id}
+                  onClose={() => setShowAiAssist(false)}
+                  change={(next) => commit({ ...trip, days: next.days })}
+                />
               )}
               {planB && (
                 <div className="plan-b paper-note" id="plan-b-preview">
@@ -733,44 +807,74 @@ export default function TripView() {
               <p className="motion-status" role="status" aria-live="polite">
                 {highlightNotice}
               </p>
-              <div className="timeline">
+              <div
+                className={`timeline ${day.activities.length ? "" : "is-empty"}`}
+              >
                 {day.activities.map((a, i) => (
                   <article
                     id={`activity-${a.id}`}
                     className={`activity-card ${selected === a.id ? "selected" : ""} ${highlight === a.id ? "is-highlighted" : ""}`}
                     key={a.id}
                   >
-                    <button
-                      className="activity-number"
-                      aria-label={`Show ${a.name} on map`}
-                      disabled={a.lat === null}
-                      onClick={() => {
-                        setSelected(a.id);
-                        if (window.innerWidth <= 760) setTab("Map");
-                      }}
-                    >
-                      {i + 1}
-                    </button>
-                    <div>
-                      <span className="activity-time">
-                        <Clock size={13} />
-                        {isTimed(a) ? `${a.start}–${endTime(a)}` : "Flexible"}
+                    <div className="activity-rail">
+                      <button
+                        className="activity-number"
+                        aria-label={`Show ${a.name} on map`}
+                        disabled={a.lat === null}
+                        onClick={() => {
+                          setSelected(a.id);
+                          if (window.innerWidth <= 760) setTab("Map");
+                        }}
+                      >
+                        {i + 1}
+                      </button>
+                      <span className="activity-start">
+                        {isTimed(a) ? a.start : "Anytime"}
+                      </span>
+                      <span className="activity-end">
+                        {isTimed(a)
+                          ? `to ${endTime(a)}`
+                          : durationLabel(a.duration)}
+                      </span>
+                    </div>
+                    <div className="activity-main">
+                      <div className="activity-card-heading">
+                        <div>
+                          <span className="activity-kicker">{a.kind}</span>
+                          <h3>{a.name}</h3>
+                        </div>
                         {a.locked && (
                           <span className="locked-label">
                             <LockKeyhole size={12} />
                             Locked
                           </span>
                         )}
-                      </span>
-                      <h3>{a.name}</h3>
-                      <p>{a.description}</p>
+                      </div>
                       <span className="activity-meta">
-                        {a.kind} · {activityCostLabel(a)} for the group{" "}
+                        {activityCostLabel(a)} for the group{" "}
                         <SourceIndicator
                           source={a.sources.price}
                           label="Activity price"
                         />
                       </span>
+                      <details className="activity-about">
+                        <summary>
+                          <span className="activity-description-preview">
+                            {a.description}
+                          </span>
+                          <span
+                            className="activity-about-toggle"
+                            aria-hidden="true"
+                          />
+                          <span className="sr-only activity-about-action">
+                            Read full notes
+                          </span>
+                          <span className="sr-only activity-about-action-open">
+                            Hide full notes
+                          </span>
+                        </summary>
+                        <p>{a.description}</p>
+                      </details>
                       <details className="activity-details">
                         <summary>Transport, booking & source</summary>
                         {a.geography&&<p>City / municipality: {a.geography.city_municipality} · Browsing destination: {a.geography.destination_group} <SourceIndicator source={a.geography.sources.municipality} label="Municipality" /></p>}
@@ -956,6 +1060,18 @@ export default function TripView() {
                   </article>
                 ))}
               </div>
+              {day.activities.length === 0 && (
+                <div className="day-empty" role="status">
+                  <strong>
+                    {readonly ? "A free day." : "Nothing scheduled yet."}
+                  </strong>
+                  <p>
+                    {readonly
+                      ? "No stops are planned for this day."
+                      : "Keep it open for rest, add an activity, or use AI Assist to draft a few gentle stops."}
+                  </p>
+                </div>
+              )}
               {!readonly && (
                 <div className="add-actions">
                   <button
@@ -1019,7 +1135,7 @@ export default function TripView() {
               </div>
             </aside>
           </div>
-        </>
+        </div>
       )}
       {tab === "Budget" && trip.mode === "manual" && <ManualBudgetFields
         draft={{...emptyManualDraft,days:trip.days,budget:trip.manualBudget ?? emptyManualDraft.budget}}

@@ -10,14 +10,18 @@ import {
 } from "../lib/engine";
 import {
   acceptManualSuggestions,
+  applyAssistOption,
   catalogActivity,
+  dayAssistCandidates,
   dayWindows,
+  draftFromGeneratedTrip,
   emptyManualDraft,
   finishManualTrip,
   layoutManualDays,
   manualBudgetTotals,
   manualDayWarnings,
   manualDefaults,
+  quickCatalogActivity,
   suggestionsForWindow,
 } from "../lib/manual-planning";
 import { defaultRequest, tripSchema, type TripRequest } from "../lib/trip";
@@ -237,4 +241,35 @@ test("optional AI ranking receives only supplied catalog options and rejects inv
   } finally {
     globalThis.fetch = original;
   }
+});
+
+test("quickCatalogActivity slots stops without colliding and dayAssistCandidates works even with flexible items", () => {
+  const days = layoutManualDays(request, []);
+  const first = quickCatalogActivity("baguio-burnham-park", request, days[0]);
+  assert.equal(first.manual?.placeId, "baguio-burnham-park");
+  assert.equal(first.manual?.flexible, false);
+  days[0].activities.push(first);
+  days[0].activities.push({
+    ...blankActivity("Flexible coffee break"),
+    manual: manualDefaults,
+  });
+
+  const options = dayAssistCandidates(request, days, days[0], budget, "all");
+  assert.ok(options.length > 0);
+  assert.ok(!options.some((opt) => opt.stopId === first.catalogStopId));
+
+  const applied = applyAssistOption(request, days, days[0].id, budget, options[0]);
+  assert.equal(applied.added.length, 1);
+  assert.equal(applied.days[0].activities.length, 3);
+});
+
+test("draftFromGeneratedTrip preserves AI/demo mode, title, and editable stops", () => {
+  const demo = generateDemo(request);
+  const draft = draftFromGeneratedTrip(demo, 1);
+  assert.equal(draft.sourceMode, "demo");
+  assert.equal(draft.title, demo.title);
+  assert.equal(draft.days.length, demo.days.length);
+  const finished = finishManualTrip(request, draft);
+  assert.equal(finished.mode, "demo");
+  assert.equal(finished.title, demo.title);
 });

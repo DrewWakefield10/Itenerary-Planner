@@ -33,6 +33,7 @@ import {
   visitStart,
 } from "./catalog/planning";
 import { matchesPlacePreferences } from "./catalog/place-types";
+import { isFoodStop } from "./catalog/food";
 
 export const manualDraftSchema = z.object({
   days: z.array(daySchema).max(21),
@@ -42,6 +43,21 @@ export const manualDraftSchema = z.object({
   search: z.string(),
   category: z.string(),
   page: z.number().int().min(1),
+  title: z.string().max(160).optional(),
+  sourceMode: z.enum(["manual", "ai", "demo"]).optional(),
+  notes: z.string().max(20000).optional(),
+  warnings: z.array(z.string().max(1500)).max(100).optional(),
+  flightAllowance: z.number().int().min(0).max(10000000).optional(),
+  checklist: z
+    .array(
+      z.object({
+        id: z.string(),
+        text: z.string().max(200),
+        done: z.boolean(),
+      }),
+    )
+    .max(100)
+    .optional(),
 });
 export type ManualDraft = z.infer<typeof manualDraftSchema>;
 export const emptyManualDraft: ManualDraft = {
@@ -69,29 +85,37 @@ export function layoutManualDays(request: TripRequest, previous: TripDay[]) {
     ),
   ]);
   const days = slots.map(
-    ({ slug, transfer }, index): TripDay => ({
-      id: previous[index]?.id ?? uid(),
-      date: dateOffset(r.startDate, index),
-      destination: slug,
-      title: transfer
-        ? `Connection to ${destination(slug)?.name}`
-        : destination(slug)!.name,
-      transfer,
-      activities: (previous[index]?.activities ?? []).map((activity) => ({
-        ...activity,
-        manual: {
-          flexible: false,
-          durationUnknown: false,
-          price: "estimate",
-          ...activity.manual,
-          base: activity.manual?.base ?? previous[index]?.destination,
-        },
-      })),
-      windows: previous[index]?.windows ?? [],
-      stay: 0,
-      food: 0,
-      transport: 0,
-    }),
+    ({ slug, transfer }, index): TripDay => {
+      const sameSlot =
+        previous[index]?.destination === slug &&
+        Boolean(previous[index]?.transfer) === transfer;
+      return {
+        id: previous[index]?.id ?? uid(),
+        date: dateOffset(r.startDate, index),
+        destination: slug,
+        title:
+          sameSlot && previous[index]?.title
+            ? previous[index].title
+            : transfer
+              ? `Connection to ${destination(slug)?.name}`
+              : destination(slug)!.name,
+        transfer,
+        activities: (previous[index]?.activities ?? []).map((activity) => ({
+          ...activity,
+          manual: {
+            flexible: false,
+            durationUnknown: false,
+            price: "estimate",
+            ...activity.manual,
+            base: activity.manual?.base ?? previous[index]?.destination,
+          },
+        })),
+        windows: previous[index]?.windows ?? [],
+        stay: sameSlot ? (previous[index]?.stay ?? 0) : 0,
+        food: sameSlot ? (previous[index]?.food ?? 0) : 0,
+        transport: sameSlot ? (previous[index]?.transport ?? 0) : 0,
+      };
+    },
   );
   return [...days, ...previous.slice(r.days)];
 }
@@ -122,24 +146,30 @@ export function finishManualTrip(
   return tripSchema.parse({
     version: 1,
     id: uid(),
-    title: `${r.destinations.map((slug) => destination(slug)?.name).join(" & ")} — my itinerary`,
+    title:
+      draft.title?.trim() ||
+      `${r.destinations.map((slug) => destination(slug)?.name).join(" & ")} — my itinerary`,
     createdAt: new Date().toISOString(),
-    mode: "manual",
+    mode: draft.sourceMode ?? "manual",
     request: r,
     manualBudget: draft.budget,
     destinationInfo: destinationSnapshots(r.destinations),
     days: activeDays,
-    notes: "",
+    notes: draft.notes ?? "",
     actual: {},
-    flightAllowance: 0,
-    checklist: [
-      "Confirm booked times and routes",
-      "Check local access and opening hours",
-      "Review transport and accommodation costs",
-    ].map((text) => ({ id: uid(), text, done: false })),
-    warnings: [
-      "Review times, prices, access and transport before traveling. Unentered costs are excluded from the known subtotal.",
-    ],
+    flightAllowance: draft.flightAllowance ?? 0,
+    checklist:
+      draft.checklist ??
+      [
+        "Confirm booked times and routes",
+        "Check local access and opening hours",
+        "Review transport and accommodation costs",
+      ].map((text) => ({ id: uid(), text, done: false })),
+    warnings:
+      draft.warnings ??
+      [
+        "Review times, prices, access and transport before traveling. Unentered costs are excluded from the known subtotal.",
+      ],
   });
 }
 
@@ -598,4 +628,258 @@ export function acceptManualSuggestions(
     usedWindows.add(key);
   }
   return { days: updated, added };
+}
+
+export function nextOpenSlot(
+  day: TripDay,
+  duration: number,
+  openingHours: Activity["openingHours"] = null,
+  focus: "all" | "morning" | "afternoon" | "food" = "all",
+): string | null {
+  if (day.transfer || duration < 15 || duration > 720) return null;
+  const timed = day.activities
+    .filter(isTimed)
+    .map((a) => ({
+      start: minutes(a.start),
+      end: minutes(a.start) + a.duration,
+    }))
+    .sort((a, b) => a.start - b.start);
+  const blocked = (day.windows ?? [])
+    .filter((w) => w.intent === "free")
+    .map((w) => ({ start: minutes(w.start), end: minutes(w.end) }));
+
+  let minStart = focus === "afternoon" ? 13 * 60 : 9 * 60;
+  let maxEnd = focus === "morning" ? 12 * 60 + 30 : 20 * 60;
+  if (openingHours) {
+    const weekday = new Date(day.date + "T12:00:00Z").getUTCDay();
+    if (!openingHours.weekdays.includes(weekday)) return null;
+    minStart = Math.max(minStart, minutes(openingHours.opens));
+    maxEnd = Math.min(maxEnd, minutes(openingHours.closes));
+  }
+  for (let t = minStart; t + duration <= maxEnd; t += 30) {
+    const end = t + duration;
+    const hitsActivity = timed.some(
+      (slot) => t < slot.end + 30 && end + 30 > slot.start,
+    );
+    const hitsFree = blocked.some(
+      (slot) => t < slot.end && end > slot.start,
+    );
+    if (!hitsActivity && !hitsFree) return clock(t);
+  }
+  return null;
+}
+
+export function quickCatalogActivity(
+  id: string,
+  request: TripRequest,
+  day: TripDay,
+): Activity {
+  const activity = catalogActivity(id, request, day);
+  if (activity.visitMode !== "local") return activity;
+  const slot = nextOpenSlot(day, activity.duration, activity.openingHours);
+  if (!slot) return activity;
+  return {
+    ...activity,
+    start: slot,
+    manual: {
+      ...activity.manual!,
+      flexible: false,
+      durationUnknown: false,
+    },
+  };
+}
+
+export function draftFromGeneratedTrip(trip: Trip, step = 1): ManualDraft {
+  return {
+    ...emptyManualDraft,
+    step,
+    selectedDay: 0,
+    title: trip.title,
+    sourceMode: trip.mode,
+    notes: trip.notes,
+    warnings: trip.warnings,
+    flightAllowance: trip.flightAllowance,
+    checklist: trip.checklist,
+    budget: {
+      limit: trip.request.budget * (trip.request.budgetMode === "person" ? travelers(trip.request) : 1),
+      additional: null,
+    },
+    days: trip.days.map((day) => ({
+      ...day,
+      windows: day.windows ?? [],
+      activities: day.activities.map((activity) => ({
+        ...activity,
+        manual: {
+          flexible: false,
+          durationUnknown: false,
+          price: "estimate",
+          ...activity.manual,
+          base: day.transfer ? undefined : day.destination,
+          reviewedDate: day.date,
+        },
+      })),
+    })),
+  };
+}
+
+export type AssistOption = {
+  stopId: string;
+  name: string;
+  category: string;
+  minutes: number;
+  start: string | null;
+  cost: number;
+  transport: number;
+  entryUnknown: boolean;
+  suggestion?: Suggestion;
+  reason: string;
+};
+
+export function dayAssistCandidates(
+  request: TripRequest,
+  days: TripDay[],
+  day: TripDay,
+  budget: ManualDraft["budget"],
+  focus: "all" | "food" | "morning" | "afternoon" = "all",
+): AssistOption[] {
+  if (day.transfer || day.activities.length >= 30) return [];
+  const catalog = destination(day.destination)?.stops ?? [];
+  const used = new Set(
+    days.flatMap((d) =>
+      d.activities.flatMap((a) => [...activityKeys(a, catalog)]),
+    ),
+  );
+  const budgetLeft = manualBudgetTotals(days, budget).remaining;
+  const seen = new Set<string>();
+  const results: AssistOption[] = [];
+
+  // 1. Try explicit or inferred open windows first when available and focus allows.
+  if (focus !== "food") {
+    for (const w of assistanceWindows(day)) {
+      if (w.intent === "free") continue;
+      for (const s of suggestionsForWindow(request, days, day, w.id, budget)) {
+        if (focus === "morning" && s.start >= "12:00") continue;
+        if (focus === "afternoon" && s.start < "12:00") continue;
+        const stop = catalog.find((item) => item.id === s.stopId);
+        if (!stop || seen.has(stop.id)) continue;
+        seen.add(stop.id);
+        results.push({
+          stopId: stop.id,
+          name: stop.name,
+          category: stop.category,
+          minutes: s.duration,
+          start: s.start,
+          cost: s.cost,
+          transport: s.transport,
+          entryUnknown: s.entryUnknown,
+          suggestion: s,
+          reason: `Fits ${s.start}–${clock(minutes(s.start) + s.duration)} (${s.before} min travel buffer)`,
+        });
+      }
+    }
+  }
+
+  // 2. Also surface flexible / next-open-slot catalog options so flexible days still get helpful suggestions.
+  for (const stop of catalog) {
+    if (results.length >= 12) break;
+    if (seen.has(stop.id)) continue;
+    if (
+      !stop.distinct ||
+      !addableStop(stop) ||
+      stop.mode !== "local" ||
+      conflictsWithUsed(stop, used, catalog) ||
+      mentioned(stop, request.avoid)
+    )
+      continue;
+    if (focus === "food" && !isFoodStop(stop)) continue;
+    if (focus !== "food" && !matchesPlacePreferences(stop, request)) continue;
+
+    const fee = stop.entryPrice;
+    const candidate = fromStop(stop, request, "09:00");
+    const transport = localTransportAllowance(travelers(request));
+    const entryUnknown = fee.amount === null;
+    const cost =
+      entryUnknown
+        ? candidate.cost
+        : Math.round(
+            fee.amount! * (fee.basis === "group" ? 1 : travelers(request)),
+          );
+    if (
+      budgetLeft !== null &&
+      (budgetLeft === 0 ? cost > 0 || entryUnknown : entryUnknown || cost > budgetLeft)
+    )
+      continue;
+
+    const slot = nextOpenSlot(day, stop.minutes, stop.openingHours, focus);
+    if (
+      stop.openingHours &&
+      !stop.openingHours.weekdays.includes(
+        new Date(day.date + "T12:00:00Z").getUTCDay(),
+      )
+    )
+      continue;
+    if ((focus === "morning" || focus === "afternoon") && !slot) continue;
+
+    seen.add(stop.id);
+    results.push({
+      stopId: stop.id,
+      name: stop.name,
+      category: stop.category,
+      minutes: stop.minutes,
+      start: slot,
+      cost,
+      transport,
+      entryUnknown,
+      reason: slot
+        ? `Open slot around ${slot} (${stop.minutes} min)`
+        : `Flexible add-on (${stop.minutes} min)`,
+    });
+  }
+  return results.slice(0, 12);
+}
+
+export function applyAssistOption(
+  request: TripRequest,
+  days: TripDay[],
+  dayId: string,
+  budget: ManualDraft["budget"],
+  option: AssistOption,
+) {
+  if (option.suggestion) {
+    try {
+      return acceptManualSuggestions(request, days, budget, [option.suggestion]);
+    } catch {
+      /* Fallback to direct addition if window changed slightly */
+    }
+  }
+  const updated = structuredClone(days);
+  const day = updated.find((d) => d.id === dayId);
+  if (!day || day.transfer || day.activities.length >= 30)
+    throw new Error("Choose an active day with room for another stop.");
+  const stop = destination(day.destination)?.stops.find(
+    (s) => s.id === option.stopId,
+  );
+  if (!stop) throw new Error("This place is no longer in the catalog.");
+  const catalog = destination(day.destination)!.stops;
+  const used = new Set(
+    updated.flatMap((d) =>
+      d.activities.flatMap((a) => [...activityKeys(a, catalog)]),
+    ),
+  );
+  if (conflictsWithUsed(stop, used, catalog))
+    throw new Error(`${stop.name} is already in your itinerary.`);
+  const choice = fromStop(stop, request, option.start ?? "09:00");
+  choice.cost = option.cost;
+  choice.manual = {
+    flexible: option.start === null,
+    durationUnknown: false,
+    price: option.entryUnknown ? "unknown" : "estimate",
+    base: day.destination,
+    suggestion: true,
+    entryUnknown: option.entryUnknown,
+    groupSizeAtEstimate: travelers(request),
+    reviewedDate: day.date,
+  };
+  day.activities.push(choice);
+  return { days: updated, added: [choice] };
 }
