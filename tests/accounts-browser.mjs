@@ -3,6 +3,15 @@ import assert from "node:assert/strict";
 const browser=await chromium.launch({channel:"chrome",headless:true});
 const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[];
 page.on("pageerror",e=>errors.push(e.message));
+async function holdClick(locator,ms=1050){
+  await locator.scrollIntoViewIfNeeded();
+  const box=await locator.boundingBox();
+  if(!box)throw new Error("Hold target is not visible");
+  await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+  await page.mouse.down();
+  await page.waitForTimeout(ms);
+  await page.mouse.up();
+}
 const origin=process.env.LAKBAY_TEST_ORIGIN||"http://127.0.0.1:5173",records=new Map(),bookmarks=new Map();
 let user=null,loginAs="alice",failSave=false,puts=0;
 const visible=()=>[...records.values()].filter(r=>r.ownerId===user?.id);
@@ -84,7 +93,7 @@ try{
   await page.getByRole("button",{name:"Remove bookmark",exact:true}).click();await expect(page.getByRole("heading",{name:"A little room for your favorites."})).toBeVisible();
   await page.goto(origin+"/my-trips");await expect(page.locator(".postcard")).toHaveCount(1);await page.getByRole("button",{name:"Duplicate Alice's personal itinerary",exact:true}).click();await expect(page.locator(".postcard")).toHaveCount(2);
   await page.getByRole("button",{name:"Delete Alice's personal itinerary (copy)",exact:true}).click();await page.getByRole("button",{name:"Cancel",exact:true}).click();assert.equal(records.size,2);
-  await page.getByRole("button",{name:"Delete Alice's personal itinerary (copy)",exact:true}).click();await page.getByRole("button",{name:"Delete",exact:true}).click();await expect(page.locator(".postcard")).toHaveCount(1);
+  await page.getByRole("button",{name:"Delete Alice's personal itinerary (copy)",exact:true}).click();await holdClick(page.getByRole("button",{name:"Delete",exact:true}));await expect(page.locator(".postcard")).toHaveCount(1);
   await page.screenshot({path:"tests/accounts-desktop.png",fullPage:true});await page.setViewportSize({width:390,height:844});await page.screenshot({path:"tests/accounts-mobile.png",fullPage:true});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   await page.goto(origin+"/account");await expect(page.getByLabel("Email",{exact:true})).toHaveValue("alice@example.com");await page.getByRole("button",{name:"Log out",exact:true}).click();
   loginAs="bob";await page.getByRole("button",{name:"Continue with Google",exact:true}).click();await expect(page.getByRole("heading",{name:"Your next chapter is waiting."})).toBeVisible();await expect(page.getByText("Alice's personal itinerary",{exact:true})).toHaveCount(0);

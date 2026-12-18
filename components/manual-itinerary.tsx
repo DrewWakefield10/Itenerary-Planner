@@ -1125,6 +1125,7 @@ export function ManualItinerary({
         <ConfirmDialog
           title={`Remove ${remove.name}?`}
           action="Remove activity"
+          hold
           onClose={() => setRemove(null)}
           onConfirm={() => {
             updateDay({

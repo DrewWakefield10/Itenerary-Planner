@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, type ReactNode } from "react";
+import { HoldButton } from "./motion";
 export default function ConfirmDialog({
   title,
   children,
@@ -7,6 +8,7 @@ export default function ConfirmDialog({
   cancelLabel = "Cancel",
   busy = false,
   confirmDisabled = false,
+  hold = false,
   onConfirm,
   onClose,
 }: {
@@ -16,6 +18,7 @@ export default function ConfirmDialog({
   cancelLabel?: string;
   busy?: boolean;
   confirmDisabled?: boolean;
+  hold?: boolean;
   onConfirm: () => void;
   onClose: () => void;
 }) {
@@ -48,14 +51,30 @@ export default function ConfirmDialog({
         >
           {cancelLabel}
         </button>
-        <button
-          className="button"
-          disabled={busy || confirmDisabled}
-          onClick={onConfirm}
-        >
-          {busy ? "Working…" : action}
-        </button>
+        {hold ? (
+          <HoldButton
+            className="button danger"
+            holdMs={900}
+            disabled={busy || confirmDisabled}
+            onConfirm={onConfirm}
+          >
+            {busy ? "Working…" : action}
+          </HoldButton>
+        ) : (
+          <button
+            className="button"
+            disabled={busy || confirmDisabled}
+            onClick={onConfirm}
+          >
+            {busy ? "Working…" : action}
+          </button>
+        )}
       </div>
+      {hold && (
+        <small className="hold-hint">
+          Press and hold {action.toLowerCase()} to confirm.
+        </small>
+      )}
     </dialog>
   );
 }

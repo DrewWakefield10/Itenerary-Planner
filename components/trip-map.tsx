@@ -110,11 +110,23 @@ export default function TripMap({
   }, [selected]);
   return (
     <div className="map-wrap">
-      <div
-        ref={container}
-        className="trip-map"
-        aria-label="Interactive destination map"
-      />
+      <div className="trip-map-frame" aria-busy={!ready}>
+        <div
+          ref={container}
+          className={`trip-map${ready ? " is-ready" : ""}`}
+          aria-label="Interactive destination map"
+        />
+        {!error && (
+          <div
+            className={`map-skeleton${ready ? " is-hidden" : ""}`}
+            aria-hidden="true"
+          >
+            <span className="map-skeleton-pin one" />
+            <span className="map-skeleton-pin two" />
+            <span className="map-skeleton-road" />
+          </div>
+        )}
+      </div>
       {error && (
         <p role="status" className="fine-print">
           {error}

@@ -59,7 +59,7 @@ export default function WeatherPanel({
     };
   }, [slug, date, refresh]);
   return (
-    <div className="weather-panel">
+    <div className="weather-panel" aria-busy={!forecast}>
       <CloudSun size={23} />
       <div>
         <strong>
@@ -68,33 +68,47 @@ export default function WeatherPanel({
             : "A little weather awareness"}
         </strong>
         {!forecast ? (
-          <p>Checking forecast availability…</p>
-        ) : forecast.available ? (
           <>
-            <p>
-              {forecast.date || date} · High {forecast.temperature ?? "—"}°C ·
-              Rain chance {forecast.rain ?? "—"}%
-            </p>
-            <small>
-              Retrieved{" "}
-              {forecast.retrievedAt &&
-              !Number.isNaN(Date.parse(forecast.retrievedAt))
-                ? new Date(forecast.retrievedAt).toLocaleString("en-PH", {
-                    timeZone: "Asia/Manila",
-                  })
-                : "Unknown"}{" "}
-              PHT ·{" "}
-              <a
-                href="https://open-meteo.com/"
-                target="_blank"
-                rel="noreferrer"
-              >
-                Open-Meteo
-              </a>
-            </small>
+            <span className="sr-only">Checking forecast availability…</span>
+            <span className="weather-skeleton" aria-hidden="true">
+              <span className="skeleton-line" />
+              <span className="skeleton-line short" />
+            </span>
           </>
         ) : (
-          <p>{forecast.message}</p>
+          <div
+            className="weather-handoff"
+            key={forecast.available ? "available" : "unavailable"}
+          >
+            {forecast.available ? (
+              <>
+                <p>
+                  {forecast.date || date} · High{" "}
+                  {forecast.temperature ?? "—"}°C · Rain chance{" "}
+                  {forecast.rain ?? "—"}%
+                </p>
+                <small>
+                  Retrieved{" "}
+                  {forecast.retrievedAt &&
+                  !Number.isNaN(Date.parse(forecast.retrievedAt))
+                    ? new Date(forecast.retrievedAt).toLocaleString("en-PH", {
+                        timeZone: "Asia/Manila",
+                      })
+                    : "Unknown"}{" "}
+                  PHT ·{" "}
+                  <a
+                    href="https://open-meteo.com/"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Open-Meteo
+                  </a>
+                </small>
+              </>
+            ) : (
+              <p>{forecast.message}</p>
+            )}
+          </div>
         )}
         <button
           type="button"

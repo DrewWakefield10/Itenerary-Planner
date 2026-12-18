@@ -4,6 +4,15 @@ import assert from 'node:assert/strict';
 const browser=await chromium.launch({channel:'chrome',headless:true});
 const page=await browser.newPage({viewport:{width:1440,height:1000}});
 const errors=[];page.on('pageerror',e=>errors.push(e.message));
+async function holdClick(locator,ms=850){
+  await locator.scrollIntoViewIfNeeded();
+  const box=await locator.boundingBox();
+  if(!box)throw new Error('Hold target is not visible');
+  await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+  await page.mouse.down();
+  await page.waitForTimeout(ms);
+  await page.mouse.up();
+}
 try {
 await page.goto('http://127.0.0.1:5173/planner?destinations=baguio&days=3');
 await expect(page.getByLabel('Number of days')).toHaveValue('3');
@@ -24,7 +33,7 @@ await expect(page.getByRole('heading',{name:'My test detour'})).toBeVisible();
 await page.getByRole('button',{name:'Edit My test detour',exact:true}).click();
 await page.getByLabel('Start time',{exact:true}).fill('18:00');
 await page.getByRole('button',{name:'Save activity',exact:true}).click();
-await page.getByRole('button',{name:'Remove My test detour',exact:true}).click();
+await holdClick(page.getByRole('button',{name:'Remove My test detour',exact:true}));
 await expect(page.getByRole('heading',{name:'My test detour'})).toHaveCount(0);
 await page.getByRole('button',{name:'Undo',exact:true}).click();
 await expect(page.getByRole('heading',{name:'My test detour'})).toBeVisible();

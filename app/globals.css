@@ -3295,3 +3295,593 @@ textarea {
     transform: rotate(1.5deg) !important;
   }
 }
+/* Micro-interaction pass: tactile, opt-in, and reduced-motion safe. */
+
+/* 1. Toggle squash */
+input[type="checkbox"],
+input[type="radio"] {
+  transform-origin: center;
+  transition: transform 120ms var(--motion-ease);
+}
+input[type="checkbox"]:active,
+input[type="radio"]:active {
+  transform: scale(0.82);
+}
+.check-label,
+.place-type-options label,
+.choice-grid button,
+.pace-choices button,
+.destination-choices button {
+  transition:
+    transform 140ms var(--motion-ease),
+    background-color 140ms var(--motion-ease),
+    border-color 140ms var(--motion-ease),
+    box-shadow 140ms var(--motion-ease);
+}
+.check-label:active,
+.place-type-options label:active,
+.choice-grid button:active,
+.pace-choices button:active,
+.destination-choices button:active,
+.chips button:active,
+.day-tabs button:active,
+.trip-tabs button:active {
+  transform: scale(0.965);
+}
+
+/* 2. Hold-to-confirm destructive actions */
+.hold-button {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  touch-action: manipulation;
+  user-select: none;
+}
+.hold-button .hold-fill {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: #9a4439;
+  opacity: 0.16;
+  transform: scaleX(0);
+  transform-origin: left center;
+  pointer-events: none;
+}
+.hold-button .hold-label {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.hold-button.is-holding .hold-fill {
+  animation: hold-fill var(--hold-ms, 800ms) linear forwards;
+}
+.hold-button.is-holding {
+  border-color: #9a4439;
+}
+.icon-button.hold-button.is-holding {
+  color: #9a4439;
+  background: #fff6f2;
+}
+.button.hold-button .hold-fill {
+  background: #fff;
+  opacity: 0.24;
+}
+.button.hold-button.is-holding {
+  color: #fff;
+}
+.hold-hint {
+  display: block;
+  flex-basis: 100%;
+  margin-top: -2px;
+  text-align: right;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.4;
+}
+@keyframes hold-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* 3. Button-to-progress */
+.progress-button {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.progress-button .progress-button-fill {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  opacity: 0;
+  background: linear-gradient(100deg, #0f6674, #2a9aa8 45%, #0f6674);
+  transform: translateX(-100%);
+  pointer-events: none;
+}
+.progress-button .progress-button-label {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+.progress-button.is-busy {
+  cursor: progress;
+}
+.progress-button.is-busy:disabled {
+  opacity: 0.94;
+}
+.progress-button.is-busy .progress-button-fill {
+  opacity: 1;
+  animation: progress-button-sweep 1.4s var(--motion-ease) infinite;
+}
+.button.secondary.progress-button .progress-button-fill {
+  background: linear-gradient(100deg, #dce9e0, #eef4ec, #dce9e0);
+}
+@keyframes progress-button-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* 4. Tab pill glide */
+.trip-tabs {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  width: auto;
+  max-width: 100%;
+  margin-top: 30px;
+  padding: 4px;
+  border: 1px solid #e2dccd;
+  border-radius: 999px;
+  background: #f1ebdd;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.trip-tabs::-webkit-scrollbar {
+  display: none;
+}
+.trip-tabs button {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 15px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+  transition:
+    color var(--motion-fast) var(--motion-ease),
+    transform var(--motion-fast) var(--motion-ease);
+}
+.trip-tabs button:hover {
+  color: var(--marine);
+}
+.trip-tabs .selected {
+  border: 0;
+  color: var(--marine);
+}
+.trip-tabs .tab-glide {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  z-index: 0;
+  border-radius: 999px;
+  background: var(--paper);
+  box-shadow:
+    0 2px 8px #164b651c,
+    0 0 0 1px #e7e0d2;
+  pointer-events: none;
+  transition:
+    transform 340ms var(--motion-ease-out),
+    width 340ms var(--motion-ease-out),
+    opacity 120ms linear;
+}
+
+/* 5. Skeleton handoff */
+.skeleton-line {
+  display: block;
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #e3ddcf 0%, #f4f0e5 45%, #e3ddcf 100%);
+  background-size: 220% 100%;
+  animation: skeleton-sweep 1.5s linear infinite;
+}
+.skeleton-line.short {
+  width: 62%;
+}
+.weather-skeleton {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+  max-width: 280px;
+}
+.weather-handoff {
+  animation: handoff-in 260ms var(--motion-ease-out) both;
+}
+@keyframes skeleton-sweep {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -20% 0;
+  }
+}
+@keyframes handoff-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.suggestion-skeleton {
+  display: grid;
+  gap: 7px;
+  margin-top: 10px;
+  max-width: 440px;
+}
+.suggestion-skeleton-row {
+  display: block;
+  height: 9px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #dde4d6 0%, #f4f0e5 45%, #dde4d6 100%);
+  background-size: 220% 100%;
+  animation: skeleton-sweep 1.5s linear infinite;
+}
+.suggestion-skeleton-row.short {
+  width: 68%;
+}
+.trip-map-frame {
+  position: relative;
+  overflow: hidden;
+  background: #e5eadc;
+}
+.trip-itinerary .trip-map-frame {
+  border-radius: 10px;
+}
+.trip-map-frame .trip-map {
+  position: relative;
+  z-index: 1;
+}
+.map-skeleton {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    linear-gradient(115deg, transparent 0 46%, #f8f4e8aa 46% 48%, transparent 48% 100%),
+    linear-gradient(35deg, transparent 0 58%, #f8f4e8aa 58% 60%, transparent 60% 100%),
+    linear-gradient(90deg, #dde6d5, #edf1e5, #dde6d5);
+  opacity: 1;
+  transition: opacity 300ms var(--motion-ease-out);
+}
+.map-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 20%, #ffffff66 50%, transparent 80%);
+  transform: translateX(-100%);
+  animation: map-shimmer 1.7s ease-in-out infinite;
+}
+.map-skeleton.is-hidden {
+  opacity: 0;
+}
+.map-skeleton.is-hidden::after {
+  animation: none;
+}
+.map-skeleton-pin {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-radius: 50% 50% 50% 0;
+  background: #c8d5c8;
+  transform: rotate(-45deg);
+  box-shadow: 0 0 0 5px #f4f1e7aa;
+}
+.map-skeleton-pin.one {
+  top: 36%;
+  left: 34%;
+}
+.map-skeleton-pin.two {
+  top: 58%;
+  left: 64%;
+}
+.map-skeleton-road {
+  position: absolute;
+  left: 22%;
+  right: 18%;
+  top: 52%;
+  height: 2px;
+  border-radius: 999px;
+  background: #f8f4e8cc;
+  transform: rotate(-12deg);
+}
+@keyframes map-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* 6. Origin-aware mobile navigation */
+@media (max-width: 760px) {
+  .header nav.open {
+    border-radius: 0 0 14px 14px;
+    animation: menu-unfold 260ms var(--motion-ease-out) both;
+  }
+  .header nav.open > * {
+    animation: menu-item-in 220ms var(--motion-ease-out) both;
+  }
+  .header nav.open > *:nth-child(1) {
+    animation-delay: 20ms;
+  }
+  .header nav.open > *:nth-child(2) {
+    animation-delay: 36ms;
+  }
+  .header nav.open > *:nth-child(3) {
+    animation-delay: 52ms;
+  }
+  .header nav.open > *:nth-child(4) {
+    animation-delay: 68ms;
+  }
+  .header nav.open > *:nth-child(5) {
+    animation-delay: 84ms;
+  }
+  .header nav.open > *:nth-child(6) {
+    animation-delay: 100ms;
+  }
+  .header nav.open > *:nth-child(7) {
+    animation-delay: 116ms;
+  }
+}
+@keyframes menu-unfold {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scaleY(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes menu-item-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 7. Search expand */
+.search {
+  transition:
+    max-width 320ms var(--motion-ease-out),
+    background-color var(--motion-fast) var(--motion-ease),
+    border-color var(--motion-fast) var(--motion-ease),
+    box-shadow var(--motion-fast) var(--motion-ease);
+}
+.search:focus-within {
+  max-width: 800px;
+  border-color: var(--teal);
+  background: #fffdf8;
+  box-shadow:
+    0 0 0 3px #167d8d1f,
+    0 10px 24px #3b46300d;
+}
+.search > svg {
+  transition:
+    transform 240ms var(--motion-ease-out),
+    color 180ms var(--motion-ease);
+}
+.search:focus-within > svg {
+  transform: scale(1.08) rotate(-4deg);
+}
+.discovery-search {
+  transition:
+    box-shadow 200ms var(--motion-ease),
+    color 160ms var(--motion-ease);
+}
+.discovery-search:focus-within {
+  box-shadow: inset 0 -2px 0 var(--teal);
+}
+.discovery-search:focus-within span {
+  color: var(--teal);
+}
+@media (max-width: 760px) {
+  .search:focus-within {
+    max-width: none;
+  }
+}
+
+/* 8. Velocity tilt */
+.postcard {
+  --tilt-x: 0deg;
+  --tilt-y: 0deg;
+  --tilt-rotate: 0deg;
+}
+.featured-grid .postcard.card-0 {
+  --tilt-rotate: -1.5deg;
+}
+.featured-grid .postcard.card-2 {
+  --tilt-rotate: 1.5deg;
+}
+.postcard:hover {
+  transform:
+    perspective(900px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y))
+    rotate(var(--tilt-rotate)) translateY(-5px) !important;
+}
+.postcard:active {
+  transform:
+    perspective(900px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y))
+    rotate(var(--tilt-rotate)) translateY(-1px) scale(0.997) !important;
+}
+
+/* 9. Liquid heart */
+.heart {
+  overflow: hidden;
+  isolation: isolate;
+  transition:
+    color 180ms var(--motion-ease),
+    background-color 180ms var(--motion-ease),
+    transform 180ms var(--motion-ease);
+}
+.heart:hover {
+  transform: scale(1.06);
+}
+.heart:active {
+  transform: scale(0.9);
+}
+.heart-glyph {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+}
+.heart-glyph.is-pulsing {
+  animation: heart-pop 480ms var(--motion-ease-out);
+}
+.heart-liquid {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+.heart-liquid::before,
+.heart-liquid::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  margin: -11px;
+  border-radius: 46% 54% 52% 48% / 52% 46% 54% 48%;
+  background: #b95640;
+  opacity: 0.24;
+  animation: liquid-heart 620ms var(--motion-ease-out) forwards;
+}
+.heart-liquid::after {
+  animation-delay: 90ms;
+  opacity: 0.16;
+}
+.heart:not(.saved) .heart-liquid::before,
+.heart:not(.saved) .heart-liquid::after {
+  background: var(--teal);
+}
+@keyframes liquid-heart {
+  0% {
+    transform: scale(0.2) rotate(0deg);
+    border-radius: 50%;
+    opacity: 0.3;
+  }
+  40% {
+    transform: scale(1.7) rotate(24deg);
+    border-radius: 42% 58% 55% 45% / 55% 44% 56% 45%;
+  }
+  100% {
+    transform: scale(3) rotate(42deg);
+    border-radius: 50%;
+    opacity: 0;
+  }
+}
+@keyframes heart-pop {
+  0% {
+    transform: scale(0.78);
+  }
+  42% {
+    transform: scale(1.24);
+  }
+  70% {
+    transform: scale(0.94);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Reduced-motion overrides for the new pointer and transform effects. */
+@media (prefers-reduced-motion: reduce) {
+  .check-label:active,
+  .place-type-options label:active,
+  .choice-grid button:active,
+  .pace-choices button:active,
+  .destination-choices button:active,
+  .chips button:active,
+  .day-tabs button:active,
+  .trip-tabs button:active,
+  .heart:hover,
+  .heart:active,
+  .postcard:active {
+    transform: none !important;
+  }
+  .postcard:hover {
+    transform: none !important;
+  }
+  .featured-grid .postcard.card-0:hover {
+    transform: rotate(-1.5deg) !important;
+  }
+  .featured-grid .postcard.card-2:hover {
+    transform: rotate(1.5deg) !important;
+  }
+  .search:focus-within > svg {
+    transform: none;
+  }
+  .hold-button.is-holding .hold-fill {
+    animation: none !important;
+    transform: scaleX(1);
+  }
+  .progress-button.is-busy .progress-button-fill {
+    animation: none !important;
+    transform: none;
+    opacity: 0.45;
+  }
+  .map-skeleton::after,
+  .suggestion-skeleton-row,
+  .skeleton-line {
+    animation: none !important;
+  }
+  .tab-glide,
+  .weather-handoff {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+@media (max-width: 480px) {
+  .trip-tabs {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .trip-tabs button {
+    gap: 5px;
+    padding: 10px 8px;
+    font-size: 10.5px;
+  }
+  .trip-tabs button svg {
+    width: 14px;
+    height: 14px;
+  }
+}

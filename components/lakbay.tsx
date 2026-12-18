@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -30,6 +30,7 @@ import SavedPlaces from "./bookmarks";
 import AccountPage from "./account-page";
 import {AccountMenu,useAccount} from "./account-provider";
 import AmbientBackdrop from "./ambient-backdrop";
+import { MotionDirector } from "./motion";
 import Discover, { DiscoveryTeaser } from "./discover";
 import {Photo,Stamp,DestinationCard} from './destination-card';
 import {Explore,DestinationDetails,TravelAdviceArticle} from './explore';
@@ -37,6 +38,8 @@ export default function Lakbay() {
   const path = usePathname();
   const account=useAccount();
   const [menu, setMenu] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const [menuOrigin, setMenuOrigin] = useState("calc(100% - 26px) 0");
   const [hydrated, setHydrated] = useState(false);
   const [storageError, setStorageError] = useState(false);
   useEffect(() => {
@@ -52,6 +55,7 @@ export default function Lakbay() {
   return (
     <>
       <AmbientBackdrop />
+      <MotionDirector />
       <a className="skip" href="#main">
         Skip to content
       </a>
@@ -62,7 +66,11 @@ export default function Lakbay() {
             lakbay<span className="brand-dot">.</span>
           </span>
         </Link>
-        <nav className={menu ? "open" : ""} aria-label="Main navigation">
+        <nav
+          className={menu ? "open" : ""}
+          aria-label="Main navigation"
+          style={{ transformOrigin: menuOrigin }}
+        >
           {[
             ["/discover", "Discover"],
             ["/explore", "Explore"],
@@ -81,15 +89,25 @@ export default function Lakbay() {
           ))}
           <AccountMenu/>
         </nav>
-        <Link href="/planner" className="button small header-cta">
+        <Link href="/planner" className="button small header-cta" data-magnetic>
           Let’s get lost <ArrowUpRight size={16} />
         </Link>
         <button
+          ref={menuButton}
           className="menu-toggle icon-button"
           aria-label="Toggle navigation"
           disabled={!hydrated}
           aria-expanded={menu}
-          onClick={() => setMenu(!menu)}
+          onClick={() => {
+            const next = !menu;
+            if (next && menuButton.current) {
+              const rect = menuButton.current.getBoundingClientRect();
+              setMenuOrigin(
+                `${Math.round(rect.left + rect.width / 2)}px 0px`,
+              );
+            }
+            setMenu(next);
+          }}
         >
           {menu ? <X /> : <Menu />}
         </button>
@@ -178,7 +196,7 @@ function Home() {
             perfect Philippine adventure with AI.
           </p>
           <div className="hero-actions">
-            <Link href="/planner" className="button">
+            <Link href="/planner" className="button" data-magnetic>
               Plan My Adventure <ArrowUpRight size={19} />
             </Link>
             <Link href="/explore" className="text-link">
@@ -349,7 +367,7 @@ function Home() {
             <br />
             to <em>“we’re going.”</em>
           </h2>
-          <Link className="button" href="/planner">
+          <Link className="button" href="/planner" data-magnetic>
             Let’s make a plan <Sparkles size={17} />
           </Link>
         </div>

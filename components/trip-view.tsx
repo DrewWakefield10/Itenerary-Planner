@@ -39,6 +39,7 @@ import {useAccount,GoogleSignIn} from "./account-provider";
 import {loadAccountTrip,saveAccountTrip,pendingAction,privateDraftKey,AccountClientError} from "@/lib/account-client";
 import type {AccountTrip} from "@/lib/account-contract";
 import ConfirmDialog from "./confirm-dialog";
+import { HoldButton, ProgressButton, useTabGlide } from "./motion";
 import TextEditDialog from "./text-edit-dialog";
 import {discoveryPlace} from "@/lib/discovery";
 import {dateOffset} from "@/lib/engine";
@@ -104,6 +105,7 @@ export default function TripView() {
   const [dayIndex, setDayIndex] = useState(0);
   const [manualBrowsing,setManualBrowsing] = useState(emptyManualDraft);
   const [tab, setTab] = useState<Tab>("Itinerary");
+  const tripGlide = useTabGlide<HTMLDivElement>(tab);
   const [history, setHistory] = useState<Trip[]>([]);
   const [selected, setSelected] = useState("");
   const [editor, setEditor] = useState<Activity | null>(null);
@@ -371,7 +373,7 @@ export default function TripView() {
         travelers · {trip.request.pace} pace · {trip.request.startDate}
       </p>
       <div className="trip-toolbar">
-        {!readonly&&(account.user?<button className="button small trip-account-save" aria-busy={saving} disabled={saving||!!record&&!dirty} onClick={()=>saveToAccount()}>{saving?"Saving…":record?"Save Changes":"Save Trip"}</button>:<GoogleSignIn returnTo={path} before={()=>pendingAction({kind:"trip",id:trip.id,ownerId:ownerLock||undefined})}>Save Trip</GoogleSignIn>)}
+        {!readonly&&(account.user?<ProgressButton className="button small trip-account-save" busy={saving} busyLabel="Saving…" disabled={!!record&&!dirty} onClick={()=>saveToAccount()}>{record?"Save Changes":"Save Trip"}</ProgressButton>:<GoogleSignIn returnTo={path} before={()=>pendingAction({kind:"trip",id:trip.id,ownerId:ownerLock||undefined})}>Save Trip</GoogleSignIn>)}
         {!readonly&&<button className="button secondary small" onClick={()=>{setDateDraft(trip.request.startDate);setEditDates(true);setRename(false);setTitleDraft("");}}>Update travel dates</button>}
         <button
           className="button secondary small"
@@ -448,13 +450,20 @@ export default function TripView() {
           not been discounted to fit.
         </div>
       )}
-      <div className="trip-tabs" role="tablist" aria-label="Trip views">
+      <div
+        className="trip-tabs"
+        role="tablist"
+        aria-label="Trip views"
+        ref={tripGlide.ref}
+      >
+        <span className="tab-glide" style={tripGlide.style} aria-hidden="true" />
         {(["Itinerary", "Map", "Budget", "Essentials"] as Tab[]).map((t, i) => {
           const Icon = [BookOpen, MapPin, Wallet, ClipboardList][i];
           return (
             <button
               role="tab"
               aria-selected={tab === t}
+              data-glide-active={tab === t}
               className={tab === t ? "selected" : ""}
               key={t}
               onClick={() => setTab(t)}
@@ -926,18 +935,20 @@ export default function TripView() {
                             >
                               <ArrowDown size={14} />
                             </button>
-                            <button
+                            <HoldButton
                               className="icon-button"
                               aria-label={`Remove ${a.name}`}
+                              title="Hold to remove"
+                              holdMs={700}
                               disabled={a.locked}
-                              onClick={() =>
+                              onConfirm={() =>
                                 updateActivities(
                                   day.activities.filter((x) => x.id !== a.id),
                                 )
                               }
                             >
                               <Trash2 size={14} />
-                            </button>
+                            </HoldButton>
                           </>
                         )}
                       </div>

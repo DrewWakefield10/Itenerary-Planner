@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Heart, Sun } from "lucide-react";
 import {
@@ -72,6 +72,7 @@ export function DestinationCard({
   const account = useAccount();
   const favorites = useDeviceFavorites();
   const saved = favorites.includes(d.slug);
+  const [heartPulse, setHeartPulse] = useState(0);
   return (
     <article className={`postcard card-${index % 3}`}>
       <Link href={`/destinations/${d.slug}`} className="photo-link">
@@ -92,9 +93,22 @@ export function DestinationCard({
               )
             )
               window.dispatchEvent(new Event("lakbay-favorites-changed"));
+            setHeartPulse((pulse) => pulse + 1);
           }}
         >
-          <Heart size={19} fill={saved ? "currentColor" : "none"} />
+          <span
+            className={`heart-glyph${heartPulse ? " is-pulsing" : ""}`}
+            key={heartPulse}
+          >
+            <Heart size={19} fill={saved ? "currentColor" : "none"} />
+          </span>
+          {heartPulse > 0 && (
+            <span
+              className="heart-liquid"
+              key={`liquid-${heartPulse}`}
+              aria-hidden="true"
+            />
+          )}
         </button>
       )}
       <div className="postcard-body">
